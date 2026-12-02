@@ -230,6 +230,10 @@ Kidz with QR: camera check-in/check-out (photo confirmation, allergies, parent n
 - Reunión tab: pick the meeting (defaults to today's / last unfinished / next), tap attendance (invitees + search anyone), shortcuts to add decisions/notes, «Ver el acta» and «✓ Reunión terminada · enviar el acta» → acta email to the whole Consejo: attendance, decisions, notes, completed and new pendientes, progress notes, topics treated (all dated that day).
 - Notas tab: general meeting notes (date, optional tema, text), searchable; they appear in the Acta tab and the acta email.
 
+## Status (2 Dec 2026)
+- 31 + 34 + 35 applied (migration «31_34_35_calendario_bautizos_brief»). Function `correo` deployed. Cron: correo-diario 13:00 UTC → /correo; recordatorio-siervos → /swift-action (fixed).
+- Waiting on Joel: Gmail secrets on the function (GMAIL_USER, GMAIL_APP_PASSWORD, optional CORREO_NOMBRE) in Supabase → Edge Functions → Secrets.
+
 ## Status (23 Nov 2026, end of day)
 - Notifications work on Joel's Android (function `swift-action` deployed with notificar.ts, Verify JWT off).
 - To confirm: `21_censo_rellenar.sql` and `22_stand_igho.sql` run in Supabase; cron job `recordatorio-siervos` points to `/functions/v1/swift-action` (check: `select command from cron.job where jobname = 'recordatorio-siervos';`).
@@ -240,7 +244,6 @@ Kidz with QR: camera check-in/check-out (photo confirmation, allergies, parent n
 - Supabase SQL editor tip: run each file in a New query with the whole file pasted; temp tables don't survive between statements there.
 
 ## Pending
-- Apply 31 + 34 + 35 in Supabase (sent as one migration «31_34_35_calendario_bautizos_brief» on 2 Dec; the approval prompt timed out twice). Until then the Consejo tabs, baptisms, Secretaría and class attendance don't work.
 - Gmail: create a Google app password and set GMAIL_USER / GMAIL_APP_PASSWORD on the `correo` function, then «Enviarme un correo de prueba». Set the usual meeting schedule (Esta semana → Horario habitual) and fill in Consejo emails.
 - Pair each Consejo spouse in Administración → Editar (`32_conyuge_pareja.sql` already applied 2 Dec; 3 spouses marked, none paired yet).
 - Decide: should a paired spouse also edit (mark attendance) in the IGHOs they cover? (now read-only)
