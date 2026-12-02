@@ -1233,6 +1233,7 @@ const DATOS_HOME = {
     if (ctx.esAncianoOAdmin || (ctx.conyuge && !ctx.ighoIds.length)) {
       const [g, r] = await Promise.all([sb.from("igho").select("id, nombre").eq("activo", true).order("nombre"), sb.from("reuniones_igho").select("igho_id").gte("fecha", ymd(desde))]);
       if (g.error) throw g.error;
+      if (ctx.conyuge && ctx.cobIghos?.length) g.data = g.data.filter((x) => ctx.cobIghos.includes(x.id));
       const hechos = new Set((r.data || []).map((x) => x.igho_id)), faltan = g.data.filter((x) => !hechos.has(x.id)), n = g.data.length - faltan.length;
       return { num: n, unit: `/${g.data.length}`, sub: faltan.length ? `reportaron esta semana · faltan ${faltan.length}` : "reportaron esta semana · ✓ todos",
         detail: `<div class="pc-prog"><i style="width:${g.data.length ? Math.round((n / g.data.length) * 100) : 0}%"></i></div>`
@@ -1419,6 +1420,15 @@ async function iniciar() {
   // Cónyuge del Consejo: ve casi todo, edita solo donde tiene su propio rol
   const { data: cy } = await sb.from("conyuges_consejo").select("user_id").eq("user_id", user.id).maybeSingle();
   r.conyuge = !!cy && !r.esAncianoOAdmin;
+  // Cónyuge unido a su esposo/a del Consejo: comparten la cobertura (32_conyuge_pareja.sql)
+  r.pareja = null; r.cobIghos = [];
+  if (r.conyuge) {
+    const [pq, cq] = await Promise.all([sb.rpc("mi_pareja_consejo"), sb.rpc("mi_cobertura")]);
+    if (!pq.error && pq.data?.[0]?.user_id) {
+      r.pareja = { userId: pq.data[0].user_id, nombre: pq.data[0].nombre || "tu esposo/a" };
+      r.cobIghos = (cq.data || []).map((x) => x.igho_id).filter(Boolean);
+    }
+  }
   const { data: fam } = await sb.from("kidz_familias").select("id").eq("user_id", user.id).maybeSingle();
   r.familiaId = fam?.id || null;
 
@@ -1492,7 +1502,8 @@ async function cargarResumen() {
     sb.from("personas").select("igho_id, bautizado").eq("activo", true),
     sb.from("igho").select("id, nombre").eq("activo", true).order("nombre"),
     sb.from("censos").select("tiempo_en_arco").eq("anio", ANIO_CENSO),
-    sb.from("cobertura_consejo").select("igho_id, ministerios(codigo)").eq("user_id", ctx.user.id),
+    ctx.pareja ? sb.rpc("mi_cobertura").then((x) => ({ ...x, data: (x.data || []).map((c) => ({ igho_id: c.igho_id, ministerios: c.ministerio ? { codigo: c.ministerio } : null })) }))
+      : sb.from("cobertura_consejo").select("igho_id, ministerios(codigo)").eq("user_id", ctx.user.id),
     sb.from("reuniones_igho").select("igho_id, fecha, asistencia_igho(count)").gte("fecha", ymd(hace8)).order("fecha", { ascending: false }),
   ]);
   const err = p.error || i.error || c.error;
@@ -1503,8 +1514,9 @@ async function cargarResumen() {
   // El administrador sin cobertura asignada cubre toda la iglesia: ve todos los IGHO y ministerios.
   const todaLaIglesia = (ctx.roles.has("admin") || ctx.conyuge) && !cobIghos.length && !cobMins.length;
   if (todaLaIglesia) cobMins = ["anfitriones", "kidz", "bienvenida", "worship", "formacion"];
-  $("res-fecha").textContent = todaLaIglesia ? "Toda la iglesia" : "Tu cobertura";
-  ponerMini("Resumen", todaLaIglesia ? "Toda la iglesia" : "Tu cobertura");
+  const txtCob = todaLaIglesia ? "Toda la iglesia" : ctx.pareja ? `Cobertura con ${ctx.pareja.nombre.split(" ")[0]}` : "Tu cobertura";
+  $("res-fecha").textContent = txtCob;
+  ponerMini("Resumen", txtCob);
   const total = personas.length, bautizados = personas.filter((x) => x.bautizado).length;
   const nuevos = censos.filter((x) => x.tiempo_en_arco === "menos_1").length;
   const porIgho = ighos.map((g) => ({ nombre: g.nombre, n: personas.filter((x) => x.igho_id === g.id).length })).sort((a, b) => b.n - a.n);
@@ -3448,6 +3460,11 @@ async function abrirIgho() {
   if (error && /categorias/.test(error.message)) ({ data, error } = await sb.from("igho").select("id, nombre, supervisor_nombre, lider_persona_id, direccion, horario, mapas").eq("activo", true).order("nombre"));
   if (error && /direccion|horario|mapas/.test(error.message)) ({ data, error } = await sb.from("igho").select("id, nombre, supervisor_nombre, lider_persona_id").eq("activo", true).order("nombre"));
   if (error) { $("ig-body").innerHTML = `<div class="soon">${esc(error.message)}</div>`; return; }
+  // Cónyuge del Consejo: primero su propio IGHO y luego los que cubre con su esposo/a
+  if (ctx.conyuge && ctx.cobIghos?.length) {
+    const peso = (g) => ctx.ighoIds.includes(g.id) ? 0 : ctx.cobIghos.includes(g.id) ? 1 : 2;
+    data.sort((a, b) => peso(a) - peso(b) || a.nombre.localeCompare(b.nombre));
+  }
   ig.lista = data;
   // nombre y celular del líder de cada IGHO (editor y tarjeta para compartir)
   const ids = [...new Set(data.map((g) => g.lider_persona_id).filter(Boolean))];
@@ -3455,8 +3472,9 @@ async function abrirIgho() {
   data.forEach((g) => { const l = (ls || []).find((x) => x.id === g.lider_persona_id); g.lider = l ? `${l.nombres} ${l.apellidos || ""}`.trim() : ""; g.lider_tel = l?.telefono || ""; });
   if (!data.length) { $("ig-body").innerHTML = `<div class="soon">No tienes un IGHO asignado todavía. Pide a un administrador que te asigne.</div>`; $("ig-sel-wrap").innerHTML = ""; return; }
   if (!ig.sel || !data.find((x) => x.id === ig.sel)) ig.sel = data[0].id;
+  const marcaCob = (x) => ctx.conyuge && ctx.cobIghos?.includes(x.id) && !ctx.ighoIds.includes(x.id) ? `${x.nombre} · cobertura` : x.nombre;
   $("ig-sel-wrap").innerHTML = data.length > 1
-    ? `<select id="ig-sel" class="ok-ver">${opciones(data.map((x) => [x.id, x.nombre]), ig.sel)}</select>`
+    ? `<select id="ig-sel" class="ok-ver">${opciones(data.map((x) => [x.id, marcaCob(x)]), ig.sel)}</select>`
     : `<div class="hello-sub">${esc(data[0].nombre)}${data[0].supervisor_nombre ? ` · Cobertura: ${esc(data[0].supervisor_nombre)}` : ""}</div>`;
   if (ctx.roles.has("admin")) $("ig-sel-wrap").insertAdjacentHTML("beforeend", `<button class="btn-sec mini" id="ig-nuevo" style="margin-top:8px">+ Nuevo IGHO</button>`);
   $("ig-nuevo")?.addEventListener("click", () => formIgho(null));
@@ -4151,10 +4169,16 @@ async function pintarUsuarios() {
   body.innerHTML = '<div class="loading">Cargando…</div>';
   const [{ data, error }, cy] = await Promise.all([sb.rpc("lista_usuarios"), sb.from("conyuges_consejo").select("user_id")]);
   if (error) { body.innerHTML = `<div class="soon">${esc(error.message)}</div>`; return; }
-  ad.conyuges = new Set((cy.data || []).map((x) => x.user_id));
+  let cyd = cy.data;
+  if (!cy.error) { const r2 = await sb.from("conyuges_consejo").select("user_id, pareja_user_id"); if (!r2.error) cyd = r2.data; }
+  ad.conyuges = new Set((cyd || []).map((x) => x.user_id));
+  ad.parejas = new Map((cyd || []).filter((x) => x.pareja_user_id).map((x) => [x.user_id, x.pareja_user_id]));
+  ad.usuarios = data;
+  const nomU = (id) => data.find((x) => x.user_id === id)?.nombre || "";
+  const etiquetaCony = (id) => ad.parejas.has(id) ? `Cónyuge del Consejo · de ${nomU(ad.parejas.get(id)).split(" ")[0]}` : "Cónyuge del Consejo";
   body.innerHTML = `<div class="panel"><h4>Personas con acceso (${data.length})</h4>
     ${data.map((u) => `<div class="li"><div><b>${esc(u.nombre)}</b><div class="muted">${esc(u.usuario || "")}${u.debe_cambiar ? " · aún no crea su contraseña" : ""}</div>
-      <div class="sts">${[...(ad.conyuges.has(u.user_id) ? ["Cónyuge del Consejo"] : []), ...resumenRoles(u.roles)].map((r) => `<span class="st yes">${esc(r)}</span>`).join("") || '<span class="st">Sin roles</span>'}</div></div>
+      <div class="sts">${[...(ad.conyuges.has(u.user_id) ? [etiquetaCony(u.user_id)] : []), ...resumenRoles(u.roles)].map((r) => `<span class="st yes">${esc(r)}</span>`).join("") || '<span class="st">Sin roles</span>'}</div></div>
       <button class="btn-sec mini" data-u="${u.user_id}">Editar</button></div>`).join("")}</div>`;
   body.querySelectorAll("[data-u]").forEach((b) => b.addEventListener("click", () => editarUsuario(data.find((x) => x.user_id === b.dataset.u))));
 }
@@ -4165,6 +4189,10 @@ async function editarUsuario(u) {
   if (u.persona_id) { const { data } = await sb.from("personas").select("telefono").eq("id", u.persona_id).maybeSingle(); tel = data?.telefono; }
   body.innerHTML = `<div class="panel"><h4>${esc(u.nombre)}</h4><div class="hint">Usuario: ${esc(u.usuario)}</div>
       <label class="check" style="margin:6px 0 14px"><input type="checkbox" id="ad-cony" ${ad.conyuges?.has(u.user_id) ? "checked" : ""}> <span><b>Cónyuge del Consejo</b><br><span class="muted">Ve todo menos Finanzas y el Tablero/Reunión del Consejo. Solo edita donde tenga un rol abajo.</span></span></label>
+      <div id="ad-pareja-wrap" class="${ad.conyuges?.has(u.user_id) ? "" : "hidden"}" style="margin:-4px 0 14px">
+        <label>Su esposo/a en el Consejo</label>
+        <select id="ad-pareja">${opciones([["", "— Sin elegir —"], ...(ad.usuarios || []).filter((x) => x.user_id !== u.user_id && x.roles.some((r) => r.rol === "anciano" || r.rol === "admin")).map((x) => [x.user_id, x.nombre])], ad.parejas?.get(u.user_id) || "")}</select>
+        <div class="hint">Comparten la cobertura: en su Resumen, la tarjeta IGHO y Mi IGHO verá los IGHO y ministerios que cubre su esposo/a, y aparecerá a su lado en la asistencia de esos IGHO.</div></div>
       <div id="ad-roles"></div>
       <button class="btn-primary" id="ad-guardar">Guardar roles</button><div class="ok" id="ad-msg"></div></div>
     ${u.roles.some((r) => r.rol === "anciano" || r.rol === "admin") ? `<div class="panel" id="ad-vis"><h4>Visitas a los IGHO</h4>
@@ -4176,6 +4204,7 @@ async function editarUsuario(u) {
       <button class="btn-sec danger" id="ad-del">Quitar acceso</button></div>
     <button class="btn-sec" style="width:100%" id="ad-back">← Volver a la lista</button>`;
   if ($("ad-vis")) panelVisitasConsejo(u);
+  $("ad-cony").addEventListener("change", (e) => $("ad-pareja-wrap").classList.toggle("hidden", !e.target.checked));
   const { data: cobData } = await sb.from("cobertura_consejo").select("igho_id, ministerios(codigo)").eq("user_id", u.user_id);
   editorRoles("ad-roles", u.roles, { ighos: (cobData || []).map((x) => x.igho_id).filter(Boolean), mins: (cobData || []).map((x) => x.ministerios?.codigo).filter(Boolean) });
   $("ad-back").addEventListener("click", () => abrirAdmin("usuarios"));
@@ -4184,8 +4213,14 @@ async function editarUsuario(u) {
     let { error } = await sb.rpc("guardar_roles", { p_user: u.user_id, p_roles: leerRoles("ad-roles") });
     if (!error) { const cb = leerCobertura("ad-roles"); ({ error } = await sb.rpc("guardar_cobertura", { p_user: u.user_id, p_ighos: cb.ighos, p_mins: cb.mins })); }
     if (!error) ({ error } = await sb.rpc("marcar_conyuge_consejo", { p_user: u.user_id, p_si: $("ad-cony").checked }));
+    const pareja = $("ad-cony").checked ? $("ad-pareja").value || null : null;
+    if (!error && $("ad-cony").checked && (pareja || ad.parejas?.has(u.user_id))) {
+      ({ error } = await sb.rpc("guardar_pareja_conyuge", { p_user: u.user_id, p_pareja: pareja }));
+      if (error && /guardar_pareja_conyuge/.test(error.message)) error = { message: error.message + " (falta ejecutar 32_conyuge_pareja.sql)" };
+    }
     if (error) { msg.classList.add("err"); msg.textContent = error.message; return; }
     $("ad-cony").checked ? ad.conyuges?.add(u.user_id) : ad.conyuges?.delete(u.user_id);
+    pareja ? ad.parejas?.set(u.user_id, pareja) : ad.parejas?.delete(u.user_id);
     msg.textContent = "✓ Roles guardados";
   });
   $("ad-reset").addEventListener("click", async () => {
@@ -7715,7 +7750,7 @@ async function revisarCenso(x) {
 // ===================================================================
 // AVISOS: notificaciones al teléfono + campana dentro de la app
 // ===================================================================
-const VERSION_APP = "26-nov · v21";
+const VERSION_APP = "2-dic · v22";
 const FUNCION_AVISOS = "swift-action"; // Edge Function en Supabase (se muestra como «notificar»)
 const av = { lista: [], noLeidas: 0, timer: null };
 const IR_A = [["", "Página principal"], ["domingo", "Este domingo"], ["anfitriones", "Anfitriones"], ["bienvenida", "Bienvenida"], ["igho", "Mi IGHO"], ["kidz", "Kidz"], ["worship", "Arco Worship"], ["formacion", "Formación Cristiana"], ["stand", "Stand de información"]];

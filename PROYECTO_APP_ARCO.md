@@ -1,6 +1,6 @@
 # App Iglesia Arco Ríos: project summary (to start a new chat)
 
-Attach this file when you start a new chat. The code lives in GitHub: **`joelguido-beep/Arco-app`** (branch `main`, served by GitHub Pages at https://joelguido-beep.github.io/Arco-app/). The Claude GitHub App is installed, so Claude can clone the repo and push changes directly (no need to attach `index.html`). **Joel's standing instruction: push every finished update straight to `main` on GitHub automatically, without asking first** (index.html, new SQL files and this summary). Joel still runs the SQL in Supabase himself. Current version: **26-nov v21** (shown under the title of the Avisos page; constant `VERSION_APP` in index.html; update both on each release).
+Attach this file when you start a new chat. The code lives in GitHub: **`joelguido-beep/Arco-app`** (branch `main`, served by GitHub Pages at https://joelguido-beep.github.io/Arco-app/). The Claude GitHub App is installed, so Claude can clone the repo and push changes directly (no need to attach `index.html`). **Joel's standing instruction: push every finished update straight to `main` on GitHub automatically, without asking first** (index.html, new SQL files and this summary). Joel still runs the SQL in Supabase himself. Current version: **2-dic v22** (shown under the title of the Avisos page; constant `VERSION_APP` in index.html; update both on each release).
 
 ## What it is
 A web app in Spanish for Arco Ríos (Cuenca). It's a single `index.html` file hosted on **GitHub Pages**, and the data lives in **Supabase** (project `lmitwnfvelwbbkjkvmtb`).
@@ -56,9 +56,11 @@ A web app in Spanish for Arco Ríos (Cuenca). It's a single `index.html` file ho
 
 33. `31_calendario_correo.sql`: personas.email + mi_correo/guardar_mi_correo + correos_equipo/guardar_correo_persona (admin/secretaría); cal_eventos (evento / actividad / predica / reunion / otro), cal_recordatorios (clase anunciar / planificar / otro, cuando, envio date, destinos text[]: consejo | lideres_min | min:<codigo> | lideres_igho, personas uuid[], mensaje, enviado_en); consejo_tareas.vence; consejo_reuniones (fecha, tipo Consejo / Consejo ampliado / No hay reunión, hora, lugar, notas, resumen_enviado_en); consejo_config (usual day/time/type, resumen_lunes); consejo_agenda (categoria tarea / decision / reporte, reunion_fecha, estado pendiente / tratado / descartado); correos_enviados; correo_destinatarios() (service_role), contar_destinatarios(), sin_correo(); cron `correo-diario`
 
+34. `32_conyuge_pareja.sql`: conyuges_consejo.pareja_user_id (the Consejo member they're married to); guardar_pareja_conyuge() (admin; also sets that Consejo member's spouse in consejo_visitantes so they appear together in IGHO attendance); mi_pareja_consejo(); mi_cobertura() (own coverage, or the partner's for a paired spouse)
+
 ## Roles
 - `admin`, `anciano` (shown as **Miembro del Consejo**), `secretaria`, `finanzas`
-- **Cónyuge del Consejo**: not a rol_t value but a row in `conyuges_consejo` (checkbox in Administración → Editar). Sees every page except Finanzas, Tablero, Reunión del Consejo, Mensajes por WhatsApp and Administración. Pages are read-only («👁 Solo lectura», class `solo-ver`) unless they also have the matching role (e.g. Líder de Kidz edits Kidz). Mi IGHO: all IGHOs readable, editable only their own.
+- **Cónyuge del Consejo**: not a rol_t value but a row in `conyuges_consejo` (checkbox in Administración → Editar). Sees every page except Finanzas, Tablero, Reunión del Consejo, Mensajes por WhatsApp and Administración. Pages are read-only («👁 Solo lectura», class `solo-ver`) unless they also have the matching role (e.g. Líder de Kidz edits Kidz). Mi IGHO: all IGHOs readable, editable only their own. **Paired with their Consejo spouse (v22)**: Resumen shows «Cobertura con X» (the partner's IGHOs and ministries), the home IGHO card counts only those IGHOs, and Mi IGHO lists them first (marked «· cobertura»); still read-only there.
 - Only `admin` sees Administración (incl. Familias) and Mensajes por WhatsApp (the WhatsApp shortcuts in Kidz and Formación are hidden for everyone else).
 - `lider_ministerio` / `servidor` (shown as "Líder" / "Siervo") + ministry (anfitriones, kidz, bienvenida, worship, anuncios, formacion, stand). In Anuncios the Siervo level is shown as **Anunciante**.
 - Anuncios: Líder (Andrés Salas), Consejo and secretaría write each Sunday's announcements and choose who gives them; the Anunciante sees them first in Este domingo.
@@ -203,6 +205,9 @@ Kidz with QR: camera check-in/check-out (photo confirmation, allergies, parent n
 - Emails: Mi perfil has «Correo electrónico»; Administración → **Correos** lists the Consejo and leaders with an email box each (filter «Sin correo»). If a user logs in with a real email, that one is used when the persona has none.
 - Dark mode: links («Cambiar», «Cerrar»…) are light blue now.
 
+## Spouse pairing (2 Dec 2026, v22)
+- Administración → Editar → «Cónyuge del Consejo» now shows «Su esposo/a en el Consejo» (users with anciano/admin). Saving pairs them: the spouse shares the partner's coverage (Resumen, IGHO card, Mi IGHO order) and becomes the partner's spouse for IGHO attendance visits. User list shows «Cónyuge del Consejo · de X». Needs `32_conyuge_pareja.sql`.
+
 ## Status (23 Nov 2026, end of day)
 - Notifications work on Joel's Android (function `swift-action` deployed with notificar.ts, Verify JWT off).
 - To confirm: `21_censo_rellenar.sql` and `22_stand_igho.sql` run in Supabase; cron job `recordatorio-siervos` points to `/functions/v1/swift-action` (check: `select command from cron.job where jobname = 'recordatorio-siervos';`).
@@ -213,6 +218,8 @@ Kidz with QR: camera check-in/check-out (photo confirmation, allergies, parent n
 - Supabase SQL editor tip: run each file in a New query with the whole file pasted; temp tables don't survive between statements there.
 
 ## Pending
+- Run `32_conyuge_pareja.sql`, then pair each Consejo spouse in Administración → Editar.
+- Decide: should a paired spouse also edit (mark attendance) in the IGHOs they cover? (now read-only)
 - Email setup (v21): create a Resend account, verify a domain, add secrets RESEND_API_KEY and CORREO_DE, deploy `correo.ts` as function `correo` (Verify JWT off), run `31_calendario_correo.sql`, then Agenda → «Enviarme un correo de prueba». Fill in emails (Administración → Correos) and the usual meeting schedule (Agenda → Horario habitual).
 - Test notifications on an iPhone (Safari → Agregar a pantalla de inicio first); check the first Saturday reminder (Supabase → Edge Functions → swift-action → Logs, Saturday 20:00)
 - Decide: should Consejo spouses see Reunión del Consejo? (now hidden)
