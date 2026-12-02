@@ -1,6 +1,6 @@
 # App Iglesia Arco Ríos: project summary (to start a new chat)
 
-Attach this file when you start a new chat. The code lives in GitHub: **`joelguido-beep/Arco-app`** (branch `main`, served by GitHub Pages at https://joelguido-beep.github.io/Arco-app/). The Claude GitHub App is installed, so Claude can clone the repo and push changes directly (no need to attach `index.html`). **Joel's standing instruction: push every finished update straight to `main` on GitHub automatically, without asking first** (index.html, new SQL files and this summary). The Supabase connector is connected (2 Dec 2026): Claude can check the schema and apply new SQL files itself (it tells Joel before running anything that changes the database). Current version: **2-dic v22** (shown under the title of the Avisos page; constant `VERSION_APP` in index.html; update both on each release).
+Attach this file when you start a new chat. The code lives in GitHub: **`joelguido-beep/Arco-app`** (branch `main`, served by GitHub Pages at https://joelguido-beep.github.io/Arco-app/). The Claude GitHub App is installed, so Claude can clone the repo and push changes directly (no need to attach `index.html`). **Joel's standing instruction: push every finished update straight to `main` on GitHub automatically, without asking first** (index.html, new SQL files and this summary). The Supabase connector is connected (2 Dec 2026): Claude can check the schema and apply new SQL files itself (it tells Joel before running anything that changes the database). Current version: **2-dic v23** (shown under the title of the Avisos page; constant `VERSION_APP` in index.html; update both on each release).
 
 ## What it is
 A web app in Spanish for Arco Ríos (Cuenca). It's a single `index.html` file hosted on **GitHub Pages**, and the data lives in **Supabase** (project `lmitwnfvelwbbkjkvmtb`).
@@ -57,6 +57,7 @@ A web app in Spanish for Arco Ríos (Cuenca). It's a single `index.html` file ho
 33. `31_calendario_correo.sql`: personas.email + mi_correo/guardar_mi_correo + correos_equipo/guardar_correo_persona (admin/secretaría); cal_eventos (evento / actividad / predica / reunion / otro), cal_recordatorios (clase anunciar / planificar / otro, cuando, envio date, destinos text[]: consejo | lideres_min | min:<codigo> | lideres_igho, personas uuid[], mensaje, enviado_en); consejo_tareas.vence; consejo_reuniones (fecha, tipo Consejo / Consejo ampliado / No hay reunión, hora, lugar, notas, resumen_enviado_en); consejo_config (usual day/time/type, resumen_lunes); consejo_agenda (categoria tarea / decision / reporte, reunion_fecha, estado pendiente / tratado / descartado); correos_enviados; correo_destinatarios() (service_role), contar_destinatarios(), sin_correo(); cron `correo-diario`
 
 34. `32_conyuge_pareja.sql`: conyuges_consejo.pareja_user_id (the Consejo member they're married to); guardar_pareja_conyuge() (admin; also sets that Consejo member's spouse in consejo_visitantes so they appear together in IGHO attendance); mi_pareja_consejo(); mi_cobertura() (own coverage, or the partner's for a paired spouse)
+35. `33_canciones_bpm_notas.sql`: canciones.bpm (20–300) + canciones.notas_url (link to the team's notes)
 
 ## Roles
 - `admin`, `anciano` (shown as **Miembro del Consejo**), `secretaria`, `finanzas`
@@ -207,6 +208,10 @@ Kidz with QR: camera check-in/check-out (photo confirmation, allergies, parent n
 
 ## Spouse pairing (2 Dec 2026, v22)
 - Administración → Editar → «Cónyuge del Consejo» now shows «Su esposo/a en el Consejo» (users with anciano/admin). Saving pairs them: the spouse shares the partner's coverage (Resumen, IGHO card, Mi IGHO order) and becomes the partner's spouse for IGHO attendance visits. User list shows «Cónyuge del Consejo · de X». Needs `32_conyuge_pareja.sql`.
+
+## Worship tiles, song BPM and Notas (2 Dec 2026, v23)
+- Arco Worship opens on tiles like Kidz (wsInicio, WS_TILE): Domingo (next Sunday's date · songs in the list), Prédica (✓ / faltan diapositivas), Armar lista, Canciones (repertoire count), Series, Equipos (teams · people). Siervos see only Domingo, Prédica, Canciones. Each opens its section with a title (#ws-titulo); the top back arrow returns to the tiles. The «Mañana sirves» notice for Worship opens Domingo directly.
+- Canciones → Editar: Título, Artista, Tono original, BPM, Enlace de YouTube, Notas (a link the worship leaders paste; shown as «📝 Notas» next to PDF/YouTube in the repertoire and the Sunday list, opens in a new tab). Links typed without https:// get it added. BPM shows under the key in the list.
 
 ## Status (23 Nov 2026, end of day)
 - Notifications work on Joel's Android (function `swift-action` deployed with notificar.ts, Verify JWT off).

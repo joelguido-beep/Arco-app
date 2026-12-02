@@ -922,7 +922,7 @@
     <div class="dates" id="dom-dates"></div><div id="dom-body"></div></section>
   <section id="v-worship" class="hidden"><div class="top"><button class="back" data-go="home" aria-label="Volver"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button></div>
     <div class="page-title"><img class="title-logo ws" data-logo="ws" alt="">Arco Worship</div>
-    <div class="tabs scroll" id="ws-tabs"></div>
+    <div class="tabs scroll" id="ws-tabs"></div><h3 class="ig-sub hidden" id="ws-titulo"></h3>
     <div class="dates" id="ws-dates"></div><div id="ws-body"></div></section>
   <section id="v-bienvenida" class="hidden"><div class="top"><button class="back" data-go="home" aria-label="Volver"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button></div>
     <div class="page-title"><img class="title-logo ico c-green" data-logo="bien" alt="">Bienvenida</div><div class="hello-sub">Personas nuevas y su seguimiento</div><div id="bv-body"></div></section>
@@ -1359,7 +1359,7 @@ function abrir(id) {
   if (id === "kidz") { show("kidz"); return abrirKidz("inicio"); }
   if (id === "padres") { show("padres"); return abrirPadres(); }
   if (id === "domingo") { show("domingo"); return abrirDomingo(); }
-  if (id === "worship") { show("worship"); return abrirWorship("domingo"); }
+  if (id === "worship") { show("worship"); return abrirWorship("inicio"); }
   if (id === "bienvenida") { show("bienvenida"); return abrirBienvenida(); }
   if (id === "perfil") { show("perfil"); return abrirPerfil(); }
   if (id === "igho") { show("igho"); return abrirIgho(); }
@@ -1382,6 +1382,7 @@ document.addEventListener("click", (e) => {
   // Mi IGHO: la flecha de arriba vuelve a los mosaicos si hay una sección abierta
   if (b.classList.contains("back") && b.closest("#v-igho") && ig.sel && !$("ig-body").querySelector(".ig-inicio, .loading")) return irIgho("inicio");
   if (b.classList.contains("back") && b.closest("#v-kidz") && kd.tab && kd.tab !== "inicio") return abrirKidz("inicio");
+  if (b.classList.contains("back") && b.closest("#v-worship") && ws.tab && ws.tab !== "inicio") return abrirWorship("inicio");
   abrir(b.dataset.go);
 });
 
@@ -1888,16 +1889,20 @@ const nombreArea = (a) => (AREAS_WS.find(([k]) => k === a) || [, a])[1];
 const unaccent = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const TABS_WS = [["domingo", "Domingo"], ["predica", "Prédica"], ["armar", "Armar lista"], ["canciones", "Canciones"], ["series", "Series"], ["equipos", "Equipos"]];
 const TABS_WS_TODOS = ["domingo", "predica", "canciones"];
+// Worship abre en mosaicos (como Kidz); cada mosaico abre su sección y la flecha de arriba vuelve
+const WS_TILE = { domingo: ["p-royal ig-big", "la lista de este domingo"], predica: ["p-hab", "diapositivas del predicador"], armar: ["p-aster", "canciones y equipo"],
+  canciones: ["p-depths", "repertorio"], series: ["p-tan", "canciones por temporada"], equipos: ["p-white", "alabanza · consola · multimedia"] };
 
 async function abrirWorship(tab, fecha) {
   const lider = esLiderWorship();
-  ws.tab = tab || ws.tab;
+  ws.tab = tab || ws.tab || "inicio";
   const ver = soloVer("worship");
-  if ((!lider && !TABS_WS_TODOS.includes(ws.tab)) || (ver && ws.tab === "predica")) ws.tab = "domingo";
+  if (ws.tab !== "inicio" && ((!lider && !TABS_WS_TODOS.includes(ws.tab)) || (ver && ws.tab === "predica"))) ws.tab = "inicio";
   ws.fecha = fecha || ws.fecha || ymd(proximoDomingo());
-  $("ws-tabs").innerHTML = TABS_WS.filter(([k]) => (lider || TABS_WS_TODOS.includes(k)) && !(ver && k === "predica"))
-    .map(([k, t]) => `<button data-tab="${k}" class="${k === ws.tab ? "on" : ""}">${t}</button>`).join("");
-  $("ws-tabs").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => abrirWorship(b.dataset.tab)));
+  const tabs = TABS_WS.filter(([k]) => (lider || TABS_WS_TODOS.includes(k)) && !(ver && k === "predica"));
+  $("ws-tabs").innerHTML = ""; $("ws-tabs").classList.add("hidden");
+  $("ws-titulo").textContent = (TABS_WS.find(([id]) => id === ws.tab) || [, ""])[1];
+  $("ws-titulo").classList.toggle("hidden", ws.tab === "inicio");
   const conFecha = ["domingo", "armar", "predica"].includes(ws.tab);
   $("ws-dates").classList.toggle("hidden", !conFecha);
   if (conFecha) pintarFechasLista("ws-dates", domingosAlrededor(1, 5), ws.fecha, ymd(proximoDomingo()), "Este domingo", (f) => abrirWorship(ws.tab, f));
@@ -1913,7 +1918,22 @@ async function abrirWorship(tab, fecha) {
   if (err) { $("ws-body").innerHTML = `<div class="soon">${esc(err.message)}</div>`; return; }
   ws.canciones = c.data; ws.series = s.data; ws.equipos = e.data.map((x) => ({ ...x, area: x.area || "alabanza" }));
   ws.miembros = m.data.map((x) => ({ ...x, equipos: me.data.filter((y) => y.persona_id === x.persona_id).map((y) => y.equipo_id) }));
-  ({ domingo: verDomingoWorship, predica: pintarPredica, armar: armarLista, canciones: pintarCanciones, series: pintarSeries, equipos: pintarEquipos })[ws.tab]();
+  if (ws.tab === "inicio") return wsInicio(tabs);
+  await ({ domingo: verDomingoWorship, predica: pintarPredica, armar: armarLista, canciones: pintarCanciones, series: pintarSeries, equipos: pintarEquipos })[ws.tab]();
+  window.scrollTo(0, 0);
+}
+async function wsInicio(tabs) {
+  const tile = ([id, t]) => { const [cls, sub] = WS_TILE[id] || ["p-tan", ""]; return `<button class="ig-tile ok-ver ${cls}" data-wt="${id}"><div class="ig-n" data-wn="${id}">${id === "armar" ? "+" : ""}</div><div class="ig-t">${t}</div><div class="ig-s" data-ws="${id}">${sub}</div><span class="ig-arr">↗</span></button>`; };
+  $("ws-body").innerHTML = `<div class="ig-tiles ig-inicio kz-tiles">${tabs.map(tile).join("")}</div>`;
+  $("ws-body").querySelectorAll("[data-wt]").forEach((b) => b.addEventListener("click", () => abrirWorship(b.dataset.wt)));
+  const pon = (id, n, sub) => { const el = $("ws-body").querySelector(`[data-wn="${id}"]`); if (el && n != null) el.innerHTML = n; const es = $("ws-body").querySelector(`[data-ws="${id}"]`); if (es && sub) es.textContent = sub; };
+  const f = ymd(proximoDomingo()), d = fromYmd(f);
+  pon("canciones", ws.canciones.length, "canciones en el repertorio");
+  pon("series", ws.series.length, ws.series.length === 1 ? "serie" : "series");
+  pon("equipos", ws.equipos.length, `equipos · ${ws.miembros.length} personas`);
+  const [lc, pr] = await Promise.all([sb.from("worship_canciones").select("id", { count: "exact", head: true }).eq("fecha", f), sb.from("predica_archivos").select("id", { count: "exact", head: true }).eq("fecha", f)]);
+  pon("domingo", `${d.getDate()}<small>${MESES_BV[d.getMonth()].slice(0, 3)}</small>`, lc.count ? `${lc.count} canciones en la lista` : "lista pendiente");
+  if (!pr.error) pon("predica", pr.count ? "✓" : "—", pr.count ? "diapositivas listas" : "faltan las diapositivas");
 }
 const cancionPorId = (id) => ws.canciones.find((c) => c.id === id) || {};
 const serieDeFecha = (f) => ws.series.find((s) => s.inicio && s.fin && s.inicio <= f && f <= s.fin);
@@ -1923,7 +1943,9 @@ async function abrirPdf(path) {
   window.open(data.signedUrl, "_blank");
 }
 function hookPdf(cont) { cont.querySelectorAll("[data-pdf]").forEach((b) => b.addEventListener("click", () => abrirPdf(b.dataset.pdf))); }
-const linksCancion = (c) => `${c.pdf_path ? `<button class="link" data-pdf="${esc(c.pdf_path)}">Descargar PDF</button>` : ""}${c.youtube ? `<a href="${esc(c.youtube)}" target="_blank" rel="noopener">YouTube</a>` : ""}`;
+const linksCancion = (c) => `${c.pdf_path ? `<button class="link" data-pdf="${esc(c.pdf_path)}">Descargar PDF</button>` : ""}${c.youtube ? `<a href="${esc(c.youtube)}" target="_blank" rel="noopener">YouTube</a>` : ""}${c.notas_url ? `<a href="${esc(c.notas_url)}" target="_blank" rel="noopener">📝 Notas</a>` : ""}`;
+// Enlace escrito sin https:// → se lo agrega; si no parece un enlace, null
+const enlaceWeb = (t) => { t = String(t || "").trim(); if (!t) return null; if (!/^https?:\/\//i.test(t)) t = "https://" + t; try { const u = new URL(t); return /\./.test(u.hostname) ? u.href : undefined; } catch (_) { return undefined; } };
 
 // ---------- Domingo (ver la lista) ----------
 async function verDomingoWorship() {
@@ -2186,7 +2208,7 @@ function pintarCanciones(edit) {
     <input id="sc-q" placeholder="Buscar canción o artista (${ws.canciones.length})" value="${esc(ws.busca)}">
     <div class="panel">${lista.map((c) => `<div class="song lib"><div class="song-main"><div class="song-t">${esc(c.titulo)}</div><div class="muted">${esc(c.artista || "")}</div>
         <div class="song-links">${linksCancion(c)}${lider ? `<button class="link" data-edit="${c.id}">Editar</button>` : ""}</div></div>
-        <div class="key">${esc(c.tono || "—")}</div></div>`).join("") || `<div class="muted">${ws.canciones.length ? "Ninguna canción coincide." : "El repertorio está vacío. Sube los PDF de las canciones."}</div>`}</div>`;
+        <div class="key">${esc(c.tono || "—")}${c.bpm ? `<small style="display:block;font-size:10px;opacity:.75">${c.bpm} bpm</small>` : ""}</div></div>`).join("") || `<div class="muted">${ws.canciones.length ? "Ninguna canción coincide." : "El repertorio está vacío. Sube los PDF de las canciones."}</div>`}</div>`;
   $("sc-q").addEventListener("input", (ev) => { ws.busca = ev.target.value; const p = ev.target.selectionStart; pintarCanciones(); $("sc-q").focus(); $("sc-q").setSelectionRange(p, p); });
   $("ws-body").querySelectorAll("[data-edit]").forEach((b) => b.addEventListener("click", () => pintarCanciones(+b.dataset.edit)));
   hookPdf($("ws-body"));
@@ -2216,7 +2238,10 @@ function editarCancion(id) {
     <label>Título</label><input id="sc-t" value="${esc(c.titulo || "")}">
     <label>Artista</label><input id="sc-a" value="${esc(c.artista || "")}">
     <label>Tono original</label><select id="sc-k"><option value="">—</option>${opciones(TONOS.map((t) => [t, t]), c.tono)}</select>
-    <label>Enlace de YouTube</label><input id="sc-y" type="url" value="${esc(c.youtube || "")}">
+    <label>BPM</label><input id="sc-bpm" type="number" inputmode="numeric" min="20" max="300" placeholder="Ej. 72" value="${c.bpm ?? ""}">
+    <label>Enlace de YouTube</label><input id="sc-y" type="url" placeholder="https://youtube.com/…" value="${esc(c.youtube || "")}">
+    <label>Notas</label><input id="sc-n" type="url" placeholder="Enlace a las notas (Drive, Docs…)" value="${esc(c.notas_url || "")}">
+    <div class="hint">Pega el enlace de las notas para el equipo. En la lista aparece «📝 Notas» y se abre con un toque.${c.notas_url ? ` <a href="${esc(c.notas_url)}" target="_blank" rel="noopener">Abrir las notas actuales</a>` : ""}</div>
     <label>PDF</label><div class="song-links" style="margin-bottom:10px">${c.pdf_path ? `<button class="link" data-pdf="${esc(c.pdf_path)}">Ver PDF actual</button>` : '<span class="muted">Sin PDF</span>'}</div>
     <label class="btn-sec upload">${c.pdf_path ? "Reemplazar PDF" : "Subir PDF"}<input type="file" id="sc-f" accept="application/pdf" hidden></label>
     <div class="muted" id="sc-fname"></div>
@@ -2232,8 +2257,12 @@ function editarCancion(id) {
     const { error } = await sb.from("canciones").delete().eq("id", c.id); if (error) return alert(error.message); abrirWorship("canciones");
   });
   $("sc-save").addEventListener("click", async () => {
-    const row = { titulo: $("sc-t").value.trim(), artista: $("sc-a").value.trim() || null, tono: $("sc-k").value || null, youtube: $("sc-y").value.trim() || null };
+    const row = { titulo: $("sc-t").value.trim(), artista: $("sc-a").value.trim() || null, tono: $("sc-k").value || null, youtube: enlaceWeb($("sc-y").value), notas_url: enlaceWeb($("sc-n").value) };
     if (!row.titulo) return alert("Falta el título.");
+    if (row.youtube === undefined) return alert("El enlace de YouTube no parece un enlace.");
+    if (row.notas_url === undefined) return alert("El enlace de las notas no parece un enlace.");
+    const bpmT = $("sc-bpm").value.trim(); row.bpm = bpmT ? Math.round(+bpmT) : null;
+    if (row.bpm != null && !(row.bpm >= 20 && row.bpm <= 300)) return alert("El BPM debe estar entre 20 y 300.");
     const f = $("sc-f").files[0];
     if (f) {
       const path = rutaPdf(f.name), up = await sb.storage.from("canciones").upload(path, f, { contentType: "application/pdf" });
@@ -2905,6 +2934,7 @@ function paginaActual(view) {
     || SECCIONES.find((x) => x.id === view)?.titulo || view;
   const sub = view === "igho" ? (ig.tab !== "inicio" ? { asistencia: "Asistencia", agregar: "Añadir miembro", cumple: "Cumpleaños", miembros: "Info de miembros", resumen: "Resumen", compartir: "Compartir" }[ig.tab] : "")
     : view === "kidz" ? (kd.tab !== "inicio" ? (KD_TABS.find(([id]) => id === kd.tab) || [, ""])[1] : "")
+    : view === "worship" ? (ws.tab !== "inicio" ? (TABS_WS.find(([id]) => id === ws.tab) || [, ""])[1] : "")
     : view === "admin" ? ($("ad-tabs")?.querySelector("button.on")?.textContent || "")
     : view === "bienvenida" ? (bvc.tab === "clase" ? "Clase de bienvenida" : "Personas") : "";
   return sub ? `${nom} › ${sub}` : nom;
@@ -7750,7 +7780,7 @@ async function revisarCenso(x) {
 // ===================================================================
 // AVISOS: notificaciones al teléfono + campana dentro de la app
 // ===================================================================
-const VERSION_APP = "2-dic · v22";
+const VERSION_APP = "2-dic · v23";
 const FUNCION_AVISOS = "swift-action"; // Edge Function en Supabase (se muestra como «notificar»)
 const av = { lista: [], noLeidas: 0, timer: null };
 const IR_A = [["", "Página principal"], ["domingo", "Este domingo"], ["anfitriones", "Anfitriones"], ["bienvenida", "Bienvenida"], ["igho", "Mi IGHO"], ["kidz", "Kidz"], ["worship", "Arco Worship"], ["formacion", "Formación Cristiana"], ["stand", "Stand de información"]];
@@ -7776,6 +7806,8 @@ async function irDesdeAviso(ir, id) {
   if (id) sb.from("notificaciones_usuarios").update({ leida_en: new Date().toISOString() }).eq("user_id", ctx.user.id).eq("notificacion_id", id).is("leida_en", null).then(() => cargarMisAvisos());
   if (dest === "igho" && n?.destino?.startsWith?.("igho:")) ig.sel = n.destino.slice(5);
   if (dest === "igho") ig.tab = "inicio";
+  // «Mañana sirves» de Worship abre directo la lista del domingo
+  if (dest === "worship" && n?.tipo === "servicio" && ve(dest)) { show("worship"); return abrirWorship("domingo"); }
   abrir(ve(dest) ? dest : "home");
 }
 async function cargarMisAvisos() {
