@@ -1,6 +1,6 @@
 # App Iglesia Arco Ríos: project summary (to start a new chat)
 
-Attach this file when you start a new chat. The code lives in GitHub: **`joelguido-beep/Arco-app`** (branch `main`, served by GitHub Pages at https://joelguido-beep.github.io/Arco-app/). The Claude GitHub App is installed, so Claude can clone the repo and push changes directly (no need to attach `index.html`). **Joel's standing instruction: push every finished update straight to `main` on GitHub automatically, without asking first** (index.html, new SQL files and this summary). The Supabase connector is connected (2 Dec 2026): Claude can check the schema and apply new SQL files itself (it tells Joel before running anything that changes the database). Current version: **2-dic v23** (shown under the title of the Avisos page; constant `VERSION_APP` in index.html; update both on each release).
+Attach this file when you start a new chat. The code lives in GitHub: **`joelguido-beep/Arco-app`** (branch `main`, served by GitHub Pages at https://joelguido-beep.github.io/Arco-app/). The Claude GitHub App is installed, so Claude can clone the repo and push changes directly (no need to attach `index.html`). **Joel's standing instruction: push every finished update straight to `main` on GitHub automatically, without asking first** (index.html, new SQL files and this summary). The Supabase connector is connected (2 Dec 2026): Claude can check the schema and apply new SQL files itself (it tells Joel before running anything that changes the database). Current version: **2-dic v24** (shown under the title of the Avisos page; constant `VERSION_APP` in index.html; update both on each release).
 
 ## What it is
 A web app in Spanish for Arco Ríos (Cuenca). It's a single `index.html` file hosted on **GitHub Pages**, and the data lives in **Supabase** (project `lmitwnfvelwbbkjkvmtb`).
@@ -58,6 +58,7 @@ A web app in Spanish for Arco Ríos (Cuenca). It's a single `index.html` file ho
 
 34. `32_conyuge_pareja.sql`: conyuges_consejo.pareja_user_id (the Consejo member they're married to); guardar_pareja_conyuge() (admin; also sets that Consejo member's spouse in consejo_visitantes so they appear together in IGHO attendance); mi_pareja_consejo(); mi_cobertura() (own coverage, or the partner's for a paired spouse)
 35. `33_canciones_bpm_notas.sql`: canciones.bpm (20–300) + canciones.notas_url (link to the team's notes)
+36. `34_bautizos_secretaria_asistencia_fc.sql`: stand_actividades.tipo adds 'bautizo'; stand_registros.bautizado_en / bautizado_por_nombre; personas.fecha_bautismo; puede_bautizos() (Consejo/admin, Anfitriones, Stand team), bautizo_actividades(), bautizo_lista(), bautizo_marcar() (sets personas.bautizado + fecha_bautismo; creates the person if registered by name only), bautizo_buscar(), bautizo_agregar(); puede_secretaria() (Consejo/admin/secretaría), sec_eventos(), sec_inscritos(), sec_bautizados(), sec_cursos(); fc_inscripciones.estado adds 'incompleto'; fc_asistencia (inscripcion_id, fecha) + fc_marcar(); fc_estado() accepts incompleto
 
 ## Roles
 - `admin`, `anciano` (shown as **Miembro del Consejo**), `secretaria`, `finanzas`
@@ -213,6 +214,13 @@ Kidz with QR: camera check-in/check-out (photo confirmation, allergies, parent n
 - Arco Worship opens on tiles like Kidz (wsInicio, WS_TILE): Domingo (next Sunday's date · songs in the list), Prédica (✓ / faltan diapositivas), Armar lista, Canciones (repertoire count), Series, Equipos (teams · people). Siervos see only Domingo, Prédica, Canciones. Each opens its section with a title (#ws-titulo); the top back arrow returns to the tiles. The «Mañana sirves» notice for Worship opens Domingo directly.
 - Canciones → Editar: Título, Artista, Tono original, BPM, Enlace de YouTube, Notas (a link the worship leaders paste; shown as «📝 Notas» next to PDF/YouTube in the repertoire and the Sunday list, opens in a new tab). Links typed without https:// get it added. BPM shows under the key in the list.
 
+## Baptisms, Secretaría, class attendance (2 Dec 2026, v24)
+- Anuncios editor: «Inscripciones en el Stand» has a new option «Sí · bautizos» (stand_actividades.tipo 'bautizo'; marked 💧 in the Stand).
+- Anfitriones: when a baptism list exists (open or from the last 120 days), a blue «💧 Bautizados» button sits at the top. It opens a pop-up: pick the list (if several), tap each person who got baptized (their profile becomes bautizado with today's date; tap again to undo), and «+ Agregar persona» (search or new) for people who decide that day. Code: cargarBautizosAnf, dialogoBautizos.
+- New page **Secretaría** (home tile; secretaría + Consejo/admin): tabs Inscritos (pick any Stand activity or Formación class/event → list with phone, IGHO, status), Bautizados (Esta semana / Semana pasada / Este mes / 3 meses / Este año, from personas.fecha_bautismo), Cursos (pick a course, Raíces by default; from persona_cursos.fecha). Each list: Copiar la lista, Imprimir / PDF. Home tile shows baptized this week. Code: abrirSecretaria, secLista.
+- Formación class page: «Pasar lista» panel with one button per class date (C1 · 3 dic …, or Vie/Sáb for intensives; opens on today or the last class), tap who came; each person shows «x de 7 clases». At the end: ✓ Completó (adds the course to their profile, as before) or Incompleto (new state); also Se retiró / Volver a inscrito.
+- Only people baptized through the app have fecha_bautismo; the census only gave yes/no.
+
 ## Status (23 Nov 2026, end of day)
 - Notifications work on Joel's Android (function `swift-action` deployed with notificar.ts, Verify JWT off).
 - To confirm: `21_censo_rellenar.sql` and `22_stand_igho.sql` run in Supabase; cron job `recordatorio-siervos` points to `/functions/v1/swift-action` (check: `select command from cron.job where jobname = 'recordatorio-siervos';`).
@@ -223,6 +231,7 @@ Kidz with QR: camera check-in/check-out (photo confirmation, allergies, parent n
 - Supabase SQL editor tip: run each file in a New query with the whole file pasted; temp tables don't survive between statements there.
 
 ## Pending
+- Apply `34_bautizos_secretaria_asistencia_fc.sql` (Supabase asked for confirmation on 2 Dec and it timed out).
 - Pair each Consejo spouse in Administración → Editar (`32_conyuge_pareja.sql` already applied 2 Dec; 3 spouses marked, none paired yet).
 - Decide: should a paired spouse also edit (mark attendance) in the IGHOs they cover? (now read-only)
 - Email setup (v21): create a Resend account, verify a domain, add secrets RESEND_API_KEY and CORREO_DE, deploy `correo.ts` as function `correo` (Verify JWT off), run `31_calendario_correo.sql`, then Agenda → «Enviarme un correo de prueba». Fill in emails (Administración → Correos) and the usual meeting schedule (Agenda → Horario habitual).

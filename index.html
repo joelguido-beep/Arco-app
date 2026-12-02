@@ -271,6 +271,16 @@
   .att { display: flex; align-items: center; gap: 12px; width: 100%; background: var(--bg); color: var(--ink); border-radius: 4px; padding: 12px 14px; margin-bottom: 8px; font-size: 16px; text-align: left; }
   .att .dot2 { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--ink-2); display: grid; place-items: center; font-size: 14px; flex: none; }
   .att.on { background: rgba(34,51,130,.1); }
+  .bau-btn { display: flex; align-items: center; gap: 12px; width: 100%; background: var(--royal); color: #F4F1EC; border-radius: 4px; padding: 14px 16px; margin: 4px 0 14px; text-align: left; font-size: 16px; font-weight: 700; }
+  .bau-btn small { display: block; font-weight: 400; font-size: 13px; opacity: .85; }
+  .bau-btn .bau-n { margin-left: auto; font-size: 26px; font-weight: 800; }
+  .dlg-in.alto { max-height: 88vh; overflow: auto; width: min(520px, 100%); }
+  .ses-seg { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 12px; padding-bottom: 4px; }
+  .ses-seg button { flex: none; background: var(--surface-2); color: var(--ink-2); border-radius: 4px; padding: 8px 10px; font-size: 13px; font-weight: 600; }
+  .ses-seg button.on { background: var(--orange); color: var(--ink-inv); }
+  .sec-tabla { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .sec-tabla td, .sec-tabla th { padding: 8px 6px; border-bottom: 1px solid var(--surface-2); text-align: left; vertical-align: top; }
+  .sec-tabla th { font-size: 12px; color: var(--ink-2); font-weight: 600; }
   .att.on .dot2 { background: var(--orange); border-color: var(--orange); color: var(--ink-inv); }
 
   /* ---------- Conteos ---------- */
@@ -863,6 +873,7 @@
     <div class="top"><button class="back" data-go="home" aria-label="Volver"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button></div>
     <div class="page-title"><img class="title-logo ico c-green" data-logo="anf" alt="">Anfitriones</div>
     <div class="hello-sub">Conteo del domingo</div>
+    <div id="anf-bau"></div>
     <div class="dates" id="anf-dates"></div>
     <div class="panel">
       <h4>Auditorio</h4>
@@ -926,6 +937,8 @@
     <div class="dates" id="ws-dates"></div><div id="ws-body"></div></section>
   <section id="v-bienvenida" class="hidden"><div class="top"><button class="back" data-go="home" aria-label="Volver"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button></div>
     <div class="page-title"><img class="title-logo ico c-green" data-logo="bien" alt="">Bienvenida</div><div class="hello-sub">Personas nuevas y su seguimiento</div><div id="bv-body"></div></section>
+  <section id="v-secretaria" class="hidden"><div class="top"><button class="back" data-go="home" aria-label="Volver"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button></div>
+    <div class="page-title">Secretaría</div><div class="hello-sub">Listas de inscritos, bautizados y cursos</div><div id="sec-body"></div></section>
   <section id="v-igho" class="hidden"><div class="top"><button class="back" data-go="home" aria-label="Volver"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button></div>
     <div class="page-title"><img class="title-logo ws" data-logo="igho" alt="">Mi IGHO</div><div id="ig-sel-wrap"></div>
     <div id="ig-body"></div></section>
@@ -1147,6 +1160,12 @@ const nombreCorto = (n, a) => `${(n || "").split(" ")[0]} ${(a || "").split(" ")
 const ETIQUETA_HOME = { worship: "Arco<br>Worship", domingo: "Este<br>domingo", formacion: "Formación<br>Cristiana", stand: "Stand de<br>información",
   consejo: "Reunión del<br>Consejo", tablero: "Tablero del<br>Consejo", difusion: "Mensajes por<br>WhatsApp", avisos: "Avisos y<br>notificaciones" };
 const DATOS_HOME = {
+  async secretaria() {
+    const [a, b] = semanaDe(new Date());
+    const { data, error } = await sb.rpc("sec_bautizados", { p_desde: ymd(a), p_hasta: ymd(b) });
+    if (error) return { num: "—", sub: "listas de inscritos, bautizados y cursos" };
+    return { num: data.length, sub: data.length === 1 ? "bautizado esta semana" : "bautizados esta semana" };
+  },
   async finanzas() {
     const anio = new Date().getFullYear();
     const { data, error } = await sb.from("finanzas_ingresos").select("mes, total").eq("congregacion", "rios").eq("anio", anio);
@@ -1284,6 +1303,8 @@ const SECCIONES = [
     ve: (r) => r.esAncianoOAdmin || r.conyuge || r.ministerios.has("formacion") },
   { id: "stand", titulo: "Stand de información", logo: "stand", desc: "Anuncios de la semana e inscripciones a clases, eventos y actividades.", color: "c-green", tag: "Domingo",
     ve: (r) => r.esAncianoOAdmin || r.conyuge || r.ministerios.has("stand") || r.lideraMinisterios.has("formacion") },
+  { id: "secretaria", titulo: "Secretaría", desc: "Inscritos en cada evento, bautizados y quién terminó un curso.", color: "c-sand", tag: "Listas",
+    ve: (r) => r.esAncianoOAdmin || r.roles.has("secretaria") },
   { id: "igho", titulo: "Mi IGHO", logo: "igho", desc: "Asistencia, miembros, cumpleaños y la tarjeta del IGHO.", color: "c-sky", tag: "Semanal",
     ve: (r) => r.esAncianoOAdmin || r.conyuge || r.roles.has("lider_igho") },
   { id: "resumen", titulo: "Resumen", desc: "Estadísticas de toda la iglesia.", color: "c-sand", tag: "Consejo",
@@ -1340,7 +1361,7 @@ document.addEventListener("click", (e) => {
 
 // ---------------- Navegación ----------------
 function show(view) {
-  for (const v of ["login", "home", "resumen", "soon", "anfitriones", "kidz", "padres", "domingo", "worship", "bienvenida", "igho", "clave", "admin", "tablero", "formacion", "stand", "difusion", "avisos", "censo", "finanzas", "perfil"]) $("v-" + v).classList.toggle("hidden", v !== view);
+  for (const v of ["login", "home", "resumen", "soon", "anfitriones", "kidz", "padres", "domingo", "worship", "bienvenida", "igho", "clave", "admin", "tablero", "formacion", "stand", "difusion", "avisos", "censo", "finanzas", "perfil", "secretaria"]) $("v-" + v).classList.toggle("hidden", v !== view);
   marcarSoloVer(view);
   if (typeof INFORMES !== "undefined" && INFORMES && INFORMES[view]) botonInforme(view);
   if (ctx && !["login", "clave", "censo"].includes(view)) botonSugerencia(view);
@@ -1368,6 +1389,7 @@ function abrir(id) {
   if (id === "consejo") { show("tablero"); return abrirTablero("consejo"); }
   if (id === "formacion") { show("formacion"); return abrirFormacion(null); }
   if (id === "stand") { show("stand"); return abrirStand(); }
+  if (id === "secretaria") { show("secretaria"); return abrirSecretaria(); }
   if (id === "difusion") { df.volver = null; return abrirDifusion(null); }
   if (id === "avisos") { show("avisos"); return abrirAvisos(); }
   if (id === "finanzas") { if (!(ctx.esAncianoOAdmin || ctx.roles.has("finanzas"))) return show("home"); show("finanzas"); return abrirFinanzas($("fz-body")); }
@@ -1658,6 +1680,75 @@ async function abrirAnfitriones(fecha) {
   pintarContadores("anf-manteles", [{ k: "manteles", label: "Manteles para lavar" }], anf.v, () => {});
   totalAnf();
   cargarNotas(); cargarHistorial();
+  cargarBautizosAnf();
+}
+// ---------- Bautizados (día de bautizos) ----------
+async function cargarBautizosAnf() {
+  const box = $("anf-bau"); if (!box) return;
+  const { data, error } = await sb.rpc("bautizo_actividades");
+  if (error || !data?.length) { box.innerHTML = ""; return; }
+  const a = data[0], total = data.reduce((n, x) => n + x.bautizados_hoy, 0);
+  box.innerHTML = `<button class="bau-btn" id="anf-bau-btn"><span style="font-size:26px">💧</span><span>Bautizados<small>${esc(a.titulo)}${data.length > 1 ? ` y ${data.length - 1} más` : ""} · ${a.inscritos} inscritos</small></span><span class="bau-n">${total || a.bautizados}</span></button>`;
+  $("anf-bau-btn").addEventListener("click", () => dialogoBautizos(data, a.id));
+}
+async function dialogoBautizos(acts, actId) {
+  document.querySelector(".dlg.bau")?.remove();
+  const dlg = document.createElement("div"); dlg.className = "dlg bau";
+  document.body.appendChild(dlg);
+  const cerrar = () => { dlg.remove(); cargarBautizosAnf(); };
+  dlg.addEventListener("click", (e) => { if (e.target === dlg) cerrar(); });
+  let st = { act: actId, persona: null };
+  const pinta = async () => {
+    dlg.innerHTML = `<div class="dlg-in alto"><div class="kclase-h"><h4 style="margin:0">💧 Bautizados</h4><button class="btn-sec mini" id="bz-x">Cerrar</button></div>
+      ${acts.length > 1 ? `<select id="bz-act" style="margin-top:12px">${opciones(acts.map((x) => [String(x.id), x.titulo]), String(st.act))}</select>` : `<div class="muted" style="margin-top:6px">${esc(acts[0].titulo)}</div>`}
+      <div id="bz-lista" class="loading" style="margin-top:12px">Cargando…</div>
+      <div class="panel" style="margin:14px 0 0"><h4>+ Agregar persona</h4><div class="hint">Para quien decidió bautizarse hoy. Queda marcado/a como bautizado/a.</div>
+        <input id="bz-q" placeholder="Buscar por nombre o celular" autocomplete="off"><div id="bz-res"></div>
+        <div class="hint" style="margin-top:10px">¿No está en la base? Escribe sus datos:</div>
+        <div class="two"><div><input id="bz-nn" placeholder="Nombres" autocomplete="off"></div><div><input id="bz-na" placeholder="Apellidos" autocomplete="off"></div></div>
+        <input id="bz-nt" placeholder="Celular (09…)" inputmode="tel" autocomplete="off">
+        <button class="btn-primary" id="bz-add">Agregar y marcar bautizado/a</button><div class="ok err" id="bz-msg"></div></div></div>`;
+    $("bz-x").addEventListener("click", cerrar);
+    $("bz-act")?.addEventListener("change", (e) => { st.act = +e.target.value; pinta(); });
+    const { data: l, error } = await sb.rpc("bautizo_lista", { p_act: st.act });
+    const box = $("bz-lista"); box.classList.remove("loading");
+    if (error) { box.innerHTML = `<div class="muted err">${esc(error.message)}</div>`; }
+    else {
+      const n = l.filter((x) => x.bautizado_en).length;
+      box.innerHTML = `<div class="hint" id="bz-cnt">${n} de ${l.length} bautizados. Toca a cada persona que se bautizó.</div>`
+        + (l.map((x) => `<button class="att ${x.bautizado_en ? "on" : ""}" data-r="${x.id}"><span class="dot2">${x.bautizado_en ? "✓" : ""}</span><span>${esc(x.nombre)}
+            <span class="muted" style="font-weight:400;font-size:13px;display:block">${[x.igho ? "IGHO " + esc(x.igho) : "", x.origen === "Llegó el día" ? "se agregó el día" : "", x.ya_bautizado ? "su ficha ya decía bautizado/a" : "",
+              x.bautizado_en && x.bautizado_en !== ymd(new Date()) ? "bautizado el " + fmtCorta.format(fromYmd(x.bautizado_en)) : ""].filter(Boolean).join(" · ")}</span></span></button>`).join("")
+          || '<div class="muted">Nadie inscrito todavía. Agrega abajo a quien se bautiza.</div>');
+      box.querySelectorAll("[data-r]").forEach((b) => b.addEventListener("click", async () => {
+        if (b.disabled) return;
+        const si = !b.classList.contains("on"); b.disabled = true;
+        b.classList.toggle("on", si); b.querySelector(".dot2").textContent = si ? "✓" : "";
+        const { error: e2 } = await sb.rpc("bautizo_marcar", { p_reg: +b.dataset.r, p_si: si });
+        b.disabled = false;
+        if (e2) { alert(e2.message); b.classList.toggle("on", !si); b.querySelector(".dot2").textContent = !si ? "✓" : ""; return; }
+        const k = box.querySelectorAll(".att.on").length; $("bz-cnt").textContent = `${k} de ${l.length} bautizados. Toca a cada persona que se bautizó.`;
+      }));
+    }
+    let t;
+    $("bz-q").addEventListener("input", (e) => { clearTimeout(t); t = setTimeout(async () => {
+      const q = e.target.value.trim(); if (q.length < 2) return ($("bz-res").innerHTML = "");
+      const { data: r } = await sb.rpc("bautizo_buscar", { q });
+      $("bz-res").innerHTML = (r || []).map((p, i) => `<div class="li"><div><b>${esc(p.nombre)}</b><div class="muted">${p.igho ? "IGHO " + esc(p.igho) : "Sin IGHO"}${p.bautizado ? " · ya bautizado/a" : ""}</div></div><button class="btn-sec mini" data-p="${i}">Agregar</button></div>`).join("") || '<div class="muted">No se encontró. Escribe sus datos abajo.</div>';
+      $("bz-res").querySelectorAll("[data-p]").forEach((b) => b.addEventListener("click", () => agregar(r[+b.dataset.p].id)));
+    }, 300); });
+    const agregar = async (pid) => {
+      const msg = $("bz-msg"); msg.textContent = "";
+      if (!pid && !$("bz-nn").value.trim()) return (msg.textContent = "Busca a la persona o escribe su nombre.");
+      $("bz-add").disabled = true;
+      const { error: e3 } = await sb.rpc("bautizo_agregar", { p_act: st.act, p_persona: pid || null, p_nombres: $("bz-nn").value.trim() || null, p_apellidos: $("bz-na").value.trim() || null, p_telefono: $("bz-nt").value.trim() || null });
+      $("bz-add").disabled = false;
+      if (e3) return (msg.textContent = e3.message);
+      pinta();
+    };
+    $("bz-add").addEventListener("click", () => agregar(null));
+  };
+  pinta();
 }
 $("anf-save").addEventListener("click", async () => {
   const msg = $("anf-msg"); msg.classList.remove("err");
@@ -3266,7 +3357,7 @@ async function generarInforme(view, d, h) {
     const [of, ins] = await Promise.all([sb.from("fc_ofertas").select("*").order("fecha_inicio", { nullsFirst: false }), sb.from("fc_inscripciones").select("*")]);
     infChk(of.error, "Clases"); infChk(ins.error, "Inscripciones");
     const enRango = (o) => { const a = o.fecha_inicio || (o.creado_en ? ymd(new Date(o.creado_en)) : null); if (!a) return !!o.abierta; const b = o.fecha_fin || (o.sesiones?.length ? o.sesiones[o.sesiones.length - 1] : a); return a <= h && b >= d; };
-    const ofs = (of.data || []).filter(enRango), est = { inscrito: "Inscrito", completo: "Completó", retirado: "Se retiró" };
+    const ofs = (of.data || []).filter(enRango), est = { inscrito: "Inscrito", completo: "Completó", incompleto: "Incompleto", retirado: "Se retiró" };
     const insDe = (id) => (ins.data || []).filter((x) => x.oferta_id === id);
     cuerpo = infCifras([[ofs.length, "clases y eventos"], [infSum(ofs.map((o) => insDe(o.id).length)), "inscritos"], [infSum(ofs.map((o) => insDe(o.id).filter((x) => x.estado === "completo").length)), "completaron"]])
       + infH("Resumen") + infTabla(["Clase / evento", "Fechas", "Inscritos", "Completaron", "Se retiraron"], ofs.map((o) => [`<b>${esc(o.nombre)}</b>`, esc(detalleFc(o) || ""), insDe(o.id).length, insDe(o.id).filter((x) => x.estado === "completo").length, insDe(o.id).filter((x) => x.estado === "retirado").length]))
@@ -5970,7 +6061,7 @@ async function editarAnuncios(a) {
           <button class="x" data-up="${i}" aria-label="Subir">↑</button><button class="x" data-del="${i}" aria-label="Quitar">×</button></div>
         <textarea class="a-x" placeholder="Lo que hay que decir: fecha, hora, lugar, a quién buscar…">${esc(x.texto)}</textarea>
         <input class="a-n" placeholder="Nota para el anunciante (no se lee). Ej.: señalar a Andrés Padilla" value="${esc(x.nota)}">
-        <div class="anun-stand"><span class="muted" style="flex:none">Inscripciones en el Stand</span><select class="a-s" data-sid="${x.sid || ""}">${opciones([["", "No"], ["personas", "Sí · personas"], ["ninos", "Sí · niños"]], x.stipo)}</select></div></div>`).join("")}</div>
+        <div class="anun-stand"><span class="muted" style="flex:none">Inscripciones en el Stand</span><select class="a-s" data-sid="${x.sid || ""}">${opciones([["", "No"], ["personas", "Sí · personas"], ["ninos", "Sí · niños"], ["bautizo", "Sí · bautizos"]], x.stipo)}</select></div></div>`).join("")}</div>
       <button class="btn-sec" id="an-add" style="width:100%">+ Agregar anuncio</button>
       <button class="btn-sec" id="an-copy" style="width:100%">Copiar los nuevos del domingo anterior</button></div>
       <button class="btn-primary" id="an-save">Guardar anuncios</button>
@@ -6413,7 +6504,17 @@ async function verOferta(o) {
   const { data, error } = await sb.from("fc_inscripciones").select("*").eq("oferta_id", o.id).order("nombre");
   if (error) { body.innerHTML = `<div class="soon">${esc(error.message)}</div>`; return; }
   const activos = data.filter((x) => x.estado !== "retirado"), lider = esLiderFormacion(), e = estiloDe(o);
-  const ESTADO = { inscrito: ["st", "Inscrito"], completo: ["st yes", "Completó"], retirado: ["st no", "Retirado"] };
+  const ESTADO = { inscrito: ["st", "Inscrito"], completo: ["st yes", "Completó"], incompleto: ["st no", "Incompleto"], retirado: ["st no", "Retirado"] };
+  // Asistencia de cada clase (fc_asistencia)
+  const sesAs = (o.sesiones || []).filter(Boolean).length ? (o.sesiones || []).filter(Boolean) : o.tipo === "clase" && o.fecha_inicio ? [o.fecha_inicio] : [];
+  let asis = [];
+  if (sesAs.length && data.length) { const r = await sb.from("fc_asistencia").select("inscripcion_id, fecha").in("inscripcion_id", data.map((x) => x.id)); asis = r.error ? null : r.data; }
+  const hoyF = ymd(new Date());
+  if (!fcAs.fecha[o.id] || !sesAs.includes(fcAs.fecha[o.id])) fcAs.fecha[o.id] = sesAs.includes(hoyF) ? hoyF : [...sesAs].reverse().find((f) => f <= hoyF) || sesAs[0];
+  const fSel = fcAs.fecha[o.id];
+  const vinoA = (id, f) => (asis || []).some((a) => a.inscripcion_id === id && a.fecha === f);
+  const cuantas = (id) => (asis || []).filter((a) => a.inscripcion_id === id).length;
+  const pasadas = sesAs.filter((f) => f <= hoyF).length;
   const recordatorio = (x) => `Hola ${x.nombre.split(" ")[0]}, te escribimos de Arco Ríos sobre «${o.nombre}»${detalleFc(o) ? ` (${[fechasFc(o), o.horario, o.lugar].filter(Boolean).join(" · ")})` : ""}. ¡Te esperamos!`;
   const ses = (o.sesiones || []).filter(Boolean);
   body.innerHTML = `
@@ -6429,11 +6530,18 @@ async function verOferta(o) {
     ${o.abierta ? `<button class="btn-primary" id="fv-ins">+ Inscribir a una persona</button>` : `<div class="obs">Inscripciones cerradas.</div>`}
     ${o.curso_id && puedeDifusion("sin_curso") ? `<button class="btn-sec wa-sec" id="fv-invitar" style="width:100%">Invitar por WhatsApp a quienes no han tomado ${esc(cursoDe(o.curso_id)?.nombre || "el curso")}</button>` : ""}
     ${activos.length && puedeDifusion("inscritos") ? `<button class="btn-sec wa-sec" id="fv-msg" style="width:100%">Mensaje por WhatsApp ${activos.length === 1 ? "al inscrito" : `a los ${activos.length} inscritos`}</button>` : ""}
-    <div class="panel"><h4>Inscritos (${activos.length})</h4>${lider && o.curso_id ? `<div class="hint">Marca «Completó» al terminar: queda en la ficha de la persona.</div>` : ""}
-      ${data.map((x) => { const w = waLink(x.telefono); return `<div class="nuevo"><div class="kclase-h"><b>${esc(x.nombre)}</b><span class="${ESTADO[x.estado][0]}">${ESTADO[x.estado][1]}</span></div>
+    ${lider && sesAs.length && activos.length && asis ? `<div class="panel"><h4>Pasar lista</h4>
+      <div class="ses-seg" id="fv-ses">${sesAs.map((f, k) => `<button class="${f === fSel ? "on" : ""}" data-f="${f}">${sesAs.length > 1 ? (o.modalidad === "intensivo" ? (k ? "Sáb" : "Vie") : "C" + (k + 1)) + " · " : ""}${fmtCorta.format(fromYmd(f))}${f === hoyF ? " (hoy)" : ""}</button>`).join("")}</div>
+      <div class="hint" id="fv-cnt">${activos.filter((x) => vinoA(x.id, fSel)).length} de ${activos.length} vinieron. Toca a cada persona que llegó.</div>
+      <div id="fv-lista">${activos.map((x) => `<button class="att ${vinoA(x.id, fSel) ? "on" : ""}" data-a="${x.id}"><span class="dot2">${vinoA(x.id, fSel) ? "✓" : ""}</span><span>${esc(x.nombre)}
+        <span class="muted" style="font-weight:400;font-size:13px;display:block">${cuantas(x.id)} de ${sesAs.length} clases</span></span></button>`).join("")}</div></div>` : ""}
+    ${lider && sesAs.length && asis === null ? `<div class="obs">La asistencia de las clases necesita el archivo 34 en la base de datos.</div>` : ""}
+    <div class="panel"><h4>Inscritos (${activos.length})</h4>${lider && o.curso_id ? `<div class="hint">Al terminar, marca a cada uno «Completó» o «Incompleto». «Completó» queda en la ficha de la persona.</div>` : ""}
+      ${data.map((x) => { const w = waLink(x.telefono); return `<div class="nuevo"><div class="kclase-h"><b>${esc(x.nombre)}</b><span class="${(ESTADO[x.estado] || ESTADO.inscrito)[0]}">${(ESTADO[x.estado] || [, x.estado])[1]}</span></div>
+        ${sesAs.length && asis && x.estado !== "retirado" ? `<div class="muted">Asistencia: ${cuantas(x.id)} de ${sesAs.length} clases${pasadas < sesAs.length ? ` (van ${pasadas})` : ""}</div>` : ""}
         <div class="muted">${x.telefono ? (w ? `<a class="wa" href="${w}?text=${encodeURIComponent(recordatorio(x))}" target="_blank" rel="noopener">${esc(x.telefono)} · recordar por WhatsApp</a>` : esc(x.telefono)) : "Sin teléfono"} · ${fmtCorta.format(new Date(x.creado_en))}${x.inscrito_por_nombre ? " · por " + esc(x.inscrito_por_nombre) : ""}</div>
         ${x.notas ? `<div class="knota">${esc(x.notas)}</div>` : ""}
-        ${lider ? `<div class="row-btns" style="margin-top:8px">${["completo", "inscrito", "retirado"].filter((e) => e !== x.estado).map((e) => `<button class="btn-sec mini" data-est="${e}" data-ins="${x.id}">${{ completo: "Completó", inscrito: "Volver a inscrito", retirado: "Se retiró" }[e]}</button>`).join("")}</div>` : ""}</div>`; }).join("") || '<div class="muted">Nadie inscrito todavía.</div>'}</div>
+        ${lider ? `<div class="row-btns" style="margin-top:8px">${["completo", "incompleto", "retirado", "inscrito"].filter((e) => e !== x.estado).map((e) => `<button class="btn-sec mini" data-est="${e}" data-ins="${x.id}">${{ completo: "✓ Completó", incompleto: "Incompleto", inscrito: "Volver a inscrito", retirado: "Se retiró" }[e]}</button>`).join("")}</div>` : ""}</div>`; }).join("") || '<div class="muted">Nadie inscrito todavía.</div>'}</div>
     ${lider ? `<button class="btn-sec" id="fv-edit" style="width:100%">Editar ${o.tipo === "evento" ? "evento" : "clase"}</button>` : ""}
     <button class="btn-sec ok-ver" id="fv-back" style="width:100%">← Todas las clases y eventos</button>`;
   $("fv-back").addEventListener("click", () => abrirFormacion(null));
@@ -6442,8 +6550,108 @@ async function verOferta(o) {
   $("fv-invitar")?.addEventListener("click", () => abrirDifusion({ tipo: "sin_curso", curso: o.curso_id, oferta: o }));
   $("fv-msg")?.addEventListener("click", () => abrirDifusion({ tipo: "inscritos", ofertaId: o.id, oferta: o }));
   body.querySelectorAll("[data-est]").forEach((b) => b.addEventListener("click", async () => {
-    const { error } = await sb.rpc("fc_estado", { p_insc: +b.dataset.ins, p_estado: b.dataset.est }); if (error) return alert(error.message); verOferta(o);
+    const { error } = await sb.rpc("fc_estado", { p_insc: +b.dataset.ins, p_estado: b.dataset.est });
+    if (error) return alert(error.message + (/Estado desconocido|estado_check/.test(error.message) ? " (falta ejecutar 34_bautizos_secretaria_asistencia_fc.sql)" : "")); verOferta(o);
   }));
+  $("fv-ses")?.querySelectorAll("[data-f]").forEach((b) => b.addEventListener("click", () => { fcAs.fecha[o.id] = b.dataset.f; verOferta(o); }));
+  $("fv-lista")?.querySelectorAll("[data-a]").forEach((b) => b.addEventListener("click", async () => {
+    if (b.disabled) return;
+    const vino = !b.classList.contains("on");
+    if (vino && fSel > hoyF && !confirm(`Esa clase es el ${fmtTitulo(fSel).toLowerCase()}. ¿Marcar asistencia de todos modos?`)) return;
+    b.disabled = true; b.classList.toggle("on", vino); b.querySelector(".dot2").textContent = vino ? "✓" : "";
+    const { error } = await sb.rpc("fc_marcar", { p_insc: +b.dataset.a, p_fecha: fSel, p_vino: vino });
+    b.disabled = false;
+    if (error) { alert(error.message); b.classList.toggle("on", !vino); b.querySelector(".dot2").textContent = !vino ? "✓" : ""; return; }
+    if (vino) asis.push({ inscripcion_id: +b.dataset.a, fecha: fSel }); else asis = asis.filter((a) => !(a.inscripcion_id === +b.dataset.a && a.fecha === fSel));
+    b.querySelector(".muted").textContent = `${cuantas(+b.dataset.a)} de ${sesAs.length} clases`;
+    $("fv-cnt").textContent = `${activos.filter((x) => vinoA(x.id, fSel)).length} de ${activos.length} vinieron. Toca a cada persona que llegó.`;
+  }));
+}
+const fcAs = { fecha: {} };
+
+// ===================================================================
+// SECRETARÍA: listas de inscritos, bautizados y quién terminó un curso
+// ===================================================================
+const sec = { tab: "inscritos", ev: null, rango: { bautizados: "semana", cursos: "3meses" }, curso: null, cursos: [] };
+function semanaDe(d) { const a = new Date(d); a.setHours(0, 0, 0, 0); a.setDate(a.getDate() - ((a.getDay() + 6) % 7)); const b = new Date(a); b.setDate(b.getDate() + 6); return [a, b]; }
+function rangoSec(k) {
+  const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+  if (k === "semana") return semanaDe(hoy);
+  if (k === "pasada") { const [a] = semanaDe(hoy); a.setDate(a.getDate() - 7); const b = new Date(a); b.setDate(b.getDate() + 6); return [a, b]; }
+  if (k === "mes") return [new Date(hoy.getFullYear(), hoy.getMonth(), 1), new Date(hoy.getFullYear(), hoy.getMonth() + 1, 0)];
+  if (k === "3meses") { const a = new Date(hoy); a.setMonth(a.getMonth() - 3); return [a, hoy]; }
+  return [new Date(hoy.getFullYear(), 0, 1), new Date(hoy.getFullYear(), 11, 31)];
+}
+const RANGOS_SEC = [["semana", "Esta semana"], ["pasada", "Semana pasada"], ["mes", "Este mes"], ["3meses", "3 meses"], ["anio", "Este año"]];
+async function abrirSecretaria(tab) {
+  sec.tab = tab || sec.tab;
+  const body = $("sec-body");
+  body.innerHTML = `<div class="seg small">${[["inscritos", "Inscritos"], ["bautizados", "Bautizados"], ["cursos", "Cursos"]].map(([k, t]) => `<button class="ok-ver ${k === sec.tab ? "on" : ""}" data-t="${k}">${t}</button>`).join("")}</div><div id="sec-main" class="loading">Cargando…</div>`;
+  body.querySelectorAll("[data-t]").forEach((b) => b.addEventListener("click", () => { if (b.dataset.t !== sec.tab) sec.ev = null; abrirSecretaria(b.dataset.t); }));
+  try { await ({ inscritos: secInscritos, bautizados: secBautizados, cursos: secCursos })[sec.tab](); }
+  catch (e) { $("sec-main").classList.remove("loading"); $("sec-main").innerHTML = `<div class="soon">${esc(e.message)}${/sec_|puede_secretaria/.test(e.message) ? " (falta ejecutar 34_bautizos_secretaria_asistencia_fc.sql)" : ""}</div>`; }
+}
+// Tabla + Copiar + Imprimir
+function secLista(titulo, sub, cols, filas, texto) {
+  const m = $("sec-main"); m.classList.remove("loading");
+  m.insertAdjacentHTML("beforeend", `<div class="panel"><div class="kclase-h"><h4 style="margin:0">${esc(titulo)}</h4><span class="st">${filas.length}</span></div>${sub ? `<div class="hint" style="margin-top:6px">${sub}</div>` : ""}
+    ${filas.length ? `<div class="row-btns" style="margin:10px 0"><button class="btn-sec mini ok-ver" id="sec-copia">Copiar la lista</button><button class="btn-sec mini ok-ver" id="sec-imp">Imprimir / PDF</button></div>
+    <div style="overflow-x:auto"><table class="sec-tabla"><thead><tr><th>#</th>${cols.map((c) => `<th>${c}</th>`).join("")}</tr></thead><tbody>${filas.map((f, i) => `<tr><td>${i + 1}</td>${f.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`
+    : '<div class="muted" style="margin-top:10px">No hay nadie en esta lista.</div>'}</div>`);
+  $("sec-copia")?.addEventListener("click", async () => { try { await navigator.clipboard.writeText(`${titulo}\n${sub ? sub.replace(/<[^>]+>/g, "") + "\n" : ""}\n${texto.join("\n")}`); toast("✓ Lista copiada"); } catch (_) { alert(texto.join("\n")); } });
+  $("sec-imp")?.addEventListener("click", () => {
+    const w = window.open("", "_blank"); if (!w) return alert("Permite las ventanas emergentes para imprimir.");
+    w.document.write(`<!doctype html><meta charset="utf-8"><title>${esc(titulo)}</title><style>body{font-family:Outfit,Arial,sans-serif;color:#111144;margin:28px}h1{font-size:20px;margin:0 0 4px}p{color:#555;margin:0 0 16px}table{border-collapse:collapse;width:100%;font-size:13px}td,th{border-bottom:1px solid #DAD1C8;padding:7px 6px;text-align:left}th{font-size:11px;color:#555}</style>
+      <h1>${esc(titulo)}</h1><p>${sub || ""} · Arco Ríos · ${esc(fmtTitulo(ymd(new Date())))}</p><table><thead><tr><th>#</th>${cols.map((c) => `<th>${c}</th>`).join("")}</tr></thead><tbody>${filas.map((f, i) => `<tr><td>${i + 1}</td>${f.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table>`);
+    w.document.close(); setTimeout(() => w.print(), 300);
+  });
+}
+function secRangos(alCambiar) {
+  const [a, b] = rangoSec(sec.rango[sec.tab]);
+  $("sec-main").insertAdjacentHTML("beforeend", `<div class="ses-seg" id="sec-r">${RANGOS_SEC.map(([k, t]) => `<button class="ok-ver ${k === sec.rango[sec.tab] ? "on" : ""}" data-r="${k}">${t}</button>`).join("")}</div>`);
+  $("sec-r").querySelectorAll("[data-r]").forEach((x) => x.addEventListener("click", () => { sec.rango[sec.tab] = x.dataset.r; alCambiar(); }));
+  return [ymd(a), ymd(b), `${fmtCorta.format(a)} – ${fmtCorta.format(b)}`];
+}
+async function secInscritos() {
+  const m = $("sec-main");
+  const { data, error } = await sb.rpc("sec_eventos"); if (error) throw error;
+  m.classList.remove("loading"); m.innerHTML = "";
+  const TIPO = { personas: "Actividad", ninos: "Actividad · niños", bautizo: "Bautizos", clase: "Clase", evento: "Evento" };
+  if (!sec.ev) {
+    m.innerHTML = `<div class="hint">Elige el evento para ver la lista de inscritos.</div><div class="panel">${data.map((x, i) => `<div class="li"><div><b>${esc(x.nombre)}</b>
+      <div class="muted">${TIPO[x.tipo] || x.tipo} · ${x.origen === "fc" ? "Formación" : "Stand"} · ${x.inscritos} inscrito${x.inscritos === 1 ? "" : "s"}${x.abierta ? "" : " · cerrado"}</div></div><button class="btn-sec mini ok-ver" data-e="${i}">Ver lista</button></div>`).join("") || '<div class="muted">No hay eventos con inscripción.</div>'}</div>`;
+    m.querySelectorAll("[data-e]").forEach((b) => b.addEventListener("click", () => { sec.ev = data[+b.dataset.e]; secInscritos(); }));
+    return;
+  }
+  const ev = sec.ev;
+  const { data: l, error: e2 } = await sb.rpc("sec_inscritos", { p_origen: ev.origen, p_id: ev.id }); if (e2) throw e2;
+  m.innerHTML = `<button class="btn-sec mini ok-ver" id="sec-vol" style="margin-bottom:12px">‹ Todos los eventos</button>`;
+  $("sec-vol").addEventListener("click", () => { sec.ev = null; secInscritos(); });
+  const EST = { inscrito: "Inscrito", completo: "Completó", incompleto: "Incompleto", retirado: "Se retiró" };
+  secLista(ev.nombre, `${TIPO[ev.tipo] || ev.tipo} · ${ev.origen === "fc" ? "Formación Cristiana" : "Stand de información"}`, ["Nombre", "Celular", "IGHO", "Estado"],
+    l.map((x) => [`<b>${esc(x.nombre)}</b>${x.detalle ? `<div style="font-size:12px;opacity:.7">${esc(x.detalle)}</div>` : ""}`, esc(x.telefono || ""), esc(x.igho || ""), esc(EST[x.estado] || x.estado || "")]),
+    l.map((x, i) => `${i + 1}. ${x.nombre}${x.telefono ? " — " + x.telefono : ""}`));
+}
+async function secBautizados() {
+  const m = $("sec-main"); m.innerHTML = "";
+  const [d, h, txt] = secRangos(() => abrirSecretaria("bautizados"));
+  const { data, error } = await sb.rpc("sec_bautizados", { p_desde: d, p_hasta: h }); if (error) throw error;
+  secLista("Bautizados", txt, ["Nombre", "Celular", "IGHO", "Fecha"],
+    data.map((x) => [`<b>${esc(x.nombre)}</b>${x.evento ? `<div style="font-size:12px;opacity:.7">${esc(x.evento)}</div>` : ""}`, esc(x.telefono || ""), esc(x.igho || ""), fmtCorta.format(fromYmd(x.fecha))]),
+    data.map((x, i) => `${i + 1}. ${x.nombre}${x.telefono ? " — " + x.telefono : ""} (${fmtCorta.format(fromYmd(x.fecha))})`));
+}
+async function secCursos() {
+  const m = $("sec-main"); m.innerHTML = "";
+  if (!sec.cursos.length) { const { data } = await sb.from("cursos").select("id, codigo, nombre, orden").order("orden"); sec.cursos = data || []; }
+  if (!sec.curso) sec.curso = (sec.cursos.find((c) => c.codigo === "raices") || sec.cursos[0])?.id;
+  m.innerHTML = `<label>Curso</label><select id="sec-cur">${opciones(sec.cursos.map((c) => [String(c.id), c.nombre]), String(sec.curso))}</select>`;
+  $("sec-cur").addEventListener("change", (e) => { sec.curso = +e.target.value; abrirSecretaria("cursos"); });
+  const [d, h, txt] = secRangos(() => abrirSecretaria("cursos"));
+  const cur = sec.cursos.find((c) => c.id === sec.curso);
+  const { data, error } = await sb.rpc("sec_cursos", { p_curso: sec.curso, p_desde: d, p_hasta: h }); if (error) throw error;
+  secLista(`Terminaron ${cur?.nombre || "el curso"}`, txt, ["Nombre", "Celular", "IGHO", "Fecha"],
+    data.map((x) => [`<b>${esc(x.nombre)}</b>${x.clase ? `<div style="font-size:12px;opacity:.7">${esc(x.clase)}</div>` : ""}`, esc(x.telefono || ""), esc(x.igho || ""), x.fecha ? fmtCorta.format(fromYmd(x.fecha)) : ""]),
+    data.map((x, i) => `${i + 1}. ${x.nombre}${x.telefono ? " — " + x.telefono : ""}`));
 }
 
 // ===================================================================
@@ -6543,7 +6751,7 @@ async function abrirStand() {
 
   body.innerHTML = anunHtml + `
     <div class="panel" id="st-ins"><h4>1. ¿A qué se inscribe?</h4>
-      <div class="pick" id="st-of">${opciones_.map((x) => `<button type="button" data-of="${x.k}" class="${x.k === st_.sel ? "on" : ""}">${x.e ? `<img class="st-emb" src="${x.e.img}" alt="">` : ""}${esc(x.nombre)}${x.tipo === "ninos" ? " 🧒" : ""}</button>`).join("")}</div>
+      <div class="pick" id="st-of">${opciones_.map((x) => `<button type="button" data-of="${x.k}" class="${x.k === st_.sel ? "on" : ""}">${x.e ? `<img class="st-emb" src="${x.e.img}" alt="">` : ""}${esc(x.nombre)}${x.tipo === "ninos" ? " 🧒" : x.act?.tipo === "bautizo" ? " 💧" : ""}</button>`).join("")}</div>
       <div class="hint" id="st-det">${sel.det}</div></div>
     ${form}
     <button class="btn-primary" id="st-ok">Inscribir</button><div class="ok err" id="st-msg"></div><div id="st-listo"></div>
@@ -7780,7 +7988,7 @@ async function revisarCenso(x) {
 // ===================================================================
 // AVISOS: notificaciones al teléfono + campana dentro de la app
 // ===================================================================
-const VERSION_APP = "2-dic · v23";
+const VERSION_APP = "2-dic · v24";
 const FUNCION_AVISOS = "swift-action"; // Edge Function en Supabase (se muestra como «notificar»)
 const av = { lista: [], noLeidas: 0, timer: null };
 const IR_A = [["", "Página principal"], ["domingo", "Este domingo"], ["anfitriones", "Anfitriones"], ["bienvenida", "Bienvenida"], ["igho", "Mi IGHO"], ["kidz", "Kidz"], ["worship", "Arco Worship"], ["formacion", "Formación Cristiana"], ["stand", "Stand de información"]];
