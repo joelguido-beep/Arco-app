@@ -517,6 +517,13 @@
   .inv-g { margin: 12px 0 4px; font-size: 12px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; color: var(--ink-2); }
   .past-it { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-bottom: 1px solid var(--surface-2); } .past-it .x { margin-left: auto; }
   .reu-fin { background: var(--royal); color: #F4F1EC; } .reu-fin:disabled { opacity: .6; }
+  .bt-ini { display: flex; gap: 8px; align-items: center; margin-top: 12px; } .bt-ini input { max-width: 130px; margin: 0; } .bt-ini button { margin: 0; flex: 1; }
+  .bt-seg { flex-wrap: wrap; } .bt-seg button { flex: 1 1 auto; }
+  .bt-it { display: flex; gap: 10px; align-items: flex-start; padding: 9px 0; border-bottom: 1px solid var(--surface-2); }
+  .bt-h { flex: none; min-width: 74px; text-align: left; font-weight: 700; color: var(--royal); background: none; padding: 0; font-size: 14px; }
+  .bt-x { flex: 1; font-size: 15px; } .bt-it .x { margin-left: auto; }
+  .bt-inicio .bt-x, .bt-fin .bt-x { font-weight: 600; } .bt-decision { background: rgba(34,51,130,.05); }
+  html[data-tema="oscuro"] .bt-h { color: #9BACD8; }
   .ag-cat.c-tarea { background: var(--aster); color: var(--depths); } .ag-cat.c-decision { background: var(--royal); color: var(--luster); } .ag-cat.c-reporte { background: var(--tan); color: var(--depths); }
   .ag-h { color: var(--ink-2); font-size: 13px !important; text-transform: uppercase; letter-spacing: .5px; margin: 16px 0 0 !important; }
   .acr-row { display: flex; gap: 8px; margin-top: 6px; } .acr-row input { margin: 0; } .acr-row .btn-sec { margin: 0; }
@@ -7351,6 +7358,11 @@ async function csAgenda() {
         ${invitados.some((x) => !x.tiene_correo) ? `<div class="hint" style="margin-top:6px">✉̸ = sin correo. Se agrega en Administración → Correos.</div>` : ""}
         ${ag.editaInv ? `<div class="ag-form" id="ag-inv">${[...new Set(d.invitables.map((x) => x.grupo))].map((g) => `<div class="inv-g">${esc(g)}</div>${d.invitables.filter((x) => x.grupo === g).map((x) => `<label class="chk-l"><input type="checkbox" value="${x.persona_id}" ${invitados.some((y) => y.persona_id === x.persona_id) ? "checked" : ""}> ${esc(x.nombre)}${x.tiene_correo ? "" : ' <span class="muted">(sin correo)</span>'}</label>`).join("")}`).join("")}
           <button class="btn-primary tb-btn" id="ai-ok">Guardar invitados</button><div class="ok" id="ai-msg"></div></div>` : ""}</div>
+      <div class="tb-panel cs-add"><h3 style="margin-bottom:8px">Párrafo de la semana</h3>
+        <div class="hint">Algo que quieres que sepan o aprendan. Va cerca del inicio del brief, con el título que le pongas.</div>
+        <input id="ag-rt" placeholder="Título (ej.: Para esta semana)" value="${esc(reu.reflexion_titulo || "")}" autocomplete="off">
+        <textarea id="ag-rx" rows="6" placeholder="Escribe el párrafo…">${esc(reu.reflexion || "")}</textarea>
+        <button class="btn-primary tb-btn" id="ag-rx-ok">Guardar el párrafo</button><div class="ok" id="ag-rx-msg"></div></div>
       <div class="tb-panel cs-add"><h3 style="margin-bottom:8px">Palabra para el Consejo</h3>
         <div class="hint">Un recordatorio bíblico de a qué hemos sido llamados, o un texto del manual de liderazgo. Va al inicio del brief.</div>
         <textarea id="ag-msj" rows="6" placeholder="Escribe o pega el texto aquí…">${esc(reu.mensaje || "")}</textarea>
@@ -7376,7 +7388,7 @@ async function csAgenda() {
     </div>
     <div>
       <div class="tb-panel cs-add"><h3 style="margin-bottom:8px">Brief del miércoles</h3>
-        <div class="hint">El miércoles a las 8:00 les llega a los invitados: dónde y a qué hora, la palabra para el Consejo, los temas, el cuidado pastoral, lo que hay que anunciar y los pendientes.</div>
+        <div class="hint">El miércoles a las 8:00 les llega a los invitados: dónde y a qué hora, el párrafo de la semana, la palabra para el Consejo, los temas, el cuidado pastoral, lo que hay que anunciar y los pendientes.</div>
         <button class="btn-sec" id="ag-vista" style="width:100%">Ver cómo queda el correo</button>
         <button class="btn-sec" id="ag-env" style="width:100%;margin-top:8px">${enviado ? "Volver a enviarlo ahora" : "Enviarlo ahora"}</button>
         <button class="btn-sec" id="ag-prueba" style="width:100%;margin-top:8px">Enviarme un correo de prueba</button><div class="ok" id="ag-cmsg"></div>
@@ -7420,6 +7432,12 @@ async function csAgenda() {
     const { error } = await guardarReu({ mensaje: $("ag-msj").value.trim() || null });
     const m = $("ag-msj-msg"); m.classList.toggle("err", !!error); m.textContent = error ? error.message : "✓ Guardado";
     if (!error) { const r = d.reuniones.find((x) => x.fecha === reu.fecha); if (r) r.mensaje = $("ag-msj").value.trim() || null; else d.reuniones.push({ ...reu, mensaje: $("ag-msj").value.trim() || null }); }
+  });
+  $("ag-rx-ok")?.addEventListener("click", async () => {
+    const campos = { reflexion_titulo: $("ag-rt").value.trim() || null, reflexion: $("ag-rx").value.trim() || null };
+    const { error } = await guardarReu(campos);
+    const m = $("ag-rx-msg"); m.classList.toggle("err", !!error); m.textContent = error ? error.message + (/reflexion/.test(error.message) ? " (falta ejecutar 36_bitacora_reflexion.sql)" : "") : "✓ Guardado";
+    if (!error) { const r = d.reuniones.find((x) => x.fecha === reu.fecha); if (r) Object.assign(r, campos); else d.reuniones.push({ ...reu, ...campos }); }
   });
   $("ap-ok")?.addEventListener("click", async () => {
     const t = $("ap-x").value.trim(); if (!t) return $("ap-x").focus();
@@ -7507,7 +7525,13 @@ function vistaCorreo(asunto, para, html) {
   dlg.addEventListener("click", (e) => { if (e.target === dlg) cerrar(); }); dlg.querySelector("#av-x").addEventListener("click", cerrar);
 }
 
-// ---- Reunión del Consejo → Reunión: asistencia y «Reunión terminada» (envía el acta) ----
+// ---- Reunión del Consejo → Reunión: en vivo. Inicio con los presentes, bitácora con hora
+//      (temas, notas, decisiones, pendientes nuevos y completados) y «Reunión terminada» (envía el acta) ----
+const BIT_TIPOS = [["tema", "Tema"], ["nota", "Nota"], ["decision", "Decisión"], ["pendiente_nuevo", "Pendiente nuevo"], ["pendiente_hecho", "Pendiente ✓"]];
+const BIT_N = { inicio: "Inicio", tema: "Se habló de", nota: "Nota", decision: "Decisión", pendiente_nuevo: "Nuevo pendiente", pendiente_hecho: "Pendiente completado", fin: "Fin" };
+const ahoraHM = () => { const d = new Date(); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
+const h12 = (h) => { if (!h) return ""; const [H, M] = String(h).split(":").map(Number); return `${((H + 11) % 12) + 1}:${String(M).padStart(2, "0")} ${H < 12 ? "am" : "pm"}`; };
+const bit = { tipo: "tema" };
 async function csReunion() {
   const body = $("cs-body");
   if (!cs.ag) { body.innerHTML = '<div class="loading">Cargando…</div>'; try { await cargarAgenda(); } catch (e) { body.innerHTML = `<div class="soon">${esc(e.message)}</div>`; return; } }
@@ -7519,6 +7543,9 @@ async function csReunion() {
     cs.reuF = hoyR?.fecha || sinTerm?.fecha || proximaReunion()?.fecha || hoy;
   }
   const f = cs.reuF, reu = d.reuniones.find((x) => x.fecha === f) || { fecha: f, tipo: d.cfg.tipo || "Consejo", hora: d.cfg.hora, lugar: d.cfg.lugar };
+  const { data: bitData, error: eb } = await sb.from("consejo_bitacora").select("*").eq("reunion_fecha", f).order("hora").order("creado_en");
+  const log = eb ? [] : bitData || [];
+  const iniciada = log.find((x) => x.tipo === "inicio");
   const porId = new Map(d.invitables.map((x) => [x.persona_id, x]));
   const asis = (cs.d.asistencia || []).filter((a) => a.reunion_fecha === f);
   const base = reu.invitados?.length ? reu.invitados.map((id) => porId.get(id) || { persona_id: id, nombre: (asis.find((a) => a.persona_id === id) || {}).nombre || "(invitado)" })
@@ -7526,33 +7553,62 @@ async function csReunion() {
   const extra = asis.filter((a) => !base.some((b) => b.persona_id === a.persona_id)).map((a) => ({ persona_id: a.persona_id, nombre: a.nombre }));
   const lista = [...base, ...extra];
   const vino = new Set(asis.map((a) => a.persona_id));
-  const n = (k) => ({ dec: cs.d.decisiones.filter((x) => x.fecha === f).length, nota: cs.d.notas.filter((x) => x.fecha === f && !x.tarea_id).length,
-    nueva: cs.d.tareas.filter((x) => x.fecha === f).length, hecha: cs.d.tareas.filter((x) => x.completado && x.completado_en === f).length })[k];
+  const abiertas = cs.d.tareas.filter((t) => !t.completado && !t.descartada_en);
+  const agendaPend = d.items.filter((a) => a.estado === "pendiente" && (!a.reunion_fecha || a.reunion_fecha <= f));
+  const t = bit.tipo;
+  const campos = {
+    tema: `${agendaPend.length ? `<select id="bt-ag"><option value="">— De la agenda (opcional) —</option>${agendaPend.map((a) => `<option value="${a.id}">${esc(a.titulo)}</option>`).join("")}</select>` : ""}
+      <textarea id="bt-x" rows="2" placeholder="¿De qué se habló? Ej.: Cómo vamos con la serie de Navidad"></textarea>`,
+    nota: `<textarea id="bt-x" rows="3" placeholder="Información que no es una decisión"></textarea>`,
+    decision: `<input id="bt-tema" placeholder="Tema (opcional): Finanzas, Bautizos…" autocomplete="off" list="cd-temas2"><datalist id="cd-temas2">${[...new Set(cs.d.decisiones.map((x) => x.tema).filter(Boolean))].map((x) => `<option value="${esc(x)}">`).join("")}</datalist>
+      <textarea id="bt-x" rows="3" placeholder="Lo que se decidió: qué, quién y cuándo"></textarea>`,
+    pendiente_nuevo: `<input id="bt-x" placeholder="¿Qué hay que hacer?" autocomplete="off"><div class="two"><div><input id="bt-resp" placeholder="Responsables" autocomplete="off"></div><div><input type="date" id="bt-v" title="Vence (opcional)"></div></div>`,
+    pendiente_hecho: `<input id="bt-q" placeholder="Buscar el pendiente (${abiertas.length} abiertos)" autocomplete="off"><div id="bt-res" class="bt-res"></div>`,
+  }[t];
+  const filaLog = (b) => `<div class="bt-it bt-${b.tipo}"><button class="bt-h" data-bh="${b.id}" title="Cambiar la hora">${h12(b.hora)}${b.hora_fin ? "–" + h12(b.hora_fin) : ""}</button>
+      <div class="bt-x"><span class="muted">${BIT_N[b.tipo]}${b.tipo === "inicio" || b.tipo === "fin" ? "" : ":"}</span> ${b.tipo === "decision" ? `<b>${esc(b.texto || "")}</b>` : b.tipo === "pendiente_hecho" ? "✓ " + esc(b.texto || "") : esc(b.texto || "")}</div>
+      <button class="x" data-bdel="${b.id}" aria-label="Quitar">×</button></div>`;
   body.innerHTML = `<div class="tb-g2"><div>
-    <div class="tb-panel cs-add"><div class="tb-ph"><h3>${esc(reu.tipo || "Consejo")} · ${largo(f)}${reu.hora ? ", " + String(reu.hora).slice(0, 5) : ""}</h3>
+    <div class="tb-panel cs-add"><div class="tb-ph"><h3>${esc(reu.tipo || "Consejo")} · ${largo(f)}${reu.hora ? ", " + h12(reu.hora) : ""}</h3>
       <input type="date" id="rr-f" value="${f}" style="max-width:170px"></div>
-      <div class="muted">${reu.lugar ? esc(reu.lugar) + " · " : ""}${reu.terminada_en ? `Terminada · acta enviada ${reu.acta_enviada_en ? fmtCorta.format(new Date(reu.acta_enviada_en)) + " " + fmtHora.format(new Date(reu.acta_enviada_en)) : "—"}` : f > hoy ? "Todavía no es la reunión" : "En curso"}</div></div>
-    <div class="tb-panel"><h3 style="margin-bottom:8px">Asistencia (${vino.size} de ${lista.length})</h3>
-      <div class="hint">Toca a cada persona que llegó.</div>
+      <div class="muted">${reu.lugar ? esc(reu.lugar) + " · " : ""}${reu.terminada_en ? `Terminada · acta enviada ${reu.acta_enviada_en ? fmtCorta.format(new Date(reu.acta_enviada_en)) + " " + fmtHora.format(new Date(reu.acta_enviada_en)) : "—"}` : iniciada ? `En curso desde las ${h12(iniciada.hora)}` : f > hoy ? "Todavía no es la reunión" : "Sin empezar"}</div>
+      ${!iniciada && !eb ? `<div class="bt-ini"><input type="time" id="rr-ini-h" value="${ahoraHM()}"><button class="btn-primary tb-btn" id="rr-ini">▶ Iniciar la reunión</button></div><div class="hint">Primero marca abajo quién está presente: van en la primera línea del acta.</div>` : ""}</div>
+    <div class="tb-panel"><h3 style="margin-bottom:8px" id="rr-ah">Presentes (${vino.size} de ${lista.length})</h3>
+      <div class="hint">Toca a cada persona que llegó. Si alguien llega tarde, márcalo cuando llegue.</div>
       <div id="rr-lista">${lista.map((p) => `<button class="att ${vino.has(p.persona_id) ? "on" : ""}" data-p="${p.persona_id}" data-n="${esc(p.nombre)}"><span class="dot2">${vino.has(p.persona_id) ? "✓" : ""}</span><span>${esc(p.nombre)}</span></button>`).join("") || '<div class="muted">No hay invitados. Elígelos en «Esta semana».</div>'}</div>
       <div class="hint" style="margin-top:10px">¿Vino alguien más?</div><input id="rr-q" placeholder="Buscar por nombre" autocomplete="off"><div id="rr-res"></div></div>
   </div><div>
-    <div class="tb-panel cs-add"><h3 style="margin-bottom:8px">Durante la reunión</h3>
-      <div class="hint">Lo que registres con la fecha de hoy va al acta.</div>
-      <div class="row-btns" style="flex-wrap:wrap"><button class="btn-sec mini" data-ir="decisiones">+ Decisión (${n("dec")})</button><button class="btn-sec mini" data-ir="notas">+ Nota (${n("nota")})</button><button class="btn-sec mini" data-ir="pendientes">Pendientes: ${n("nueva")} nuevos · ${n("hecha")} completados</button><button class="btn-sec mini" data-ir="semana">Temas de la agenda</button></div></div>
+    <div class="tb-panel cs-add"><h3 style="margin-bottom:10px">Agregar a la bitácora</h3>
+      ${eb ? `<div class="muted err">${esc(eb.message)} (falta ejecutar 36_bitacora_reflexion.sql)</div>` : `
+      <div class="seg small bt-seg">${BIT_TIPOS.map(([k, n]) => `<button type="button" class="${k === t ? "on" : ""}" data-bt="${k}">${n}</button>`).join("")}</div>
+      <div class="two"><div><label>Hora</label><input type="time" id="bt-h" value="${ahoraHM()}"></div><div><label>Hasta (opcional)</label><input type="time" id="bt-h2"></div></div>
+      ${campos}
+      ${t === "pendiente_hecho" ? "" : `<button class="btn-primary tb-btn" id="bt-ok">Agregar</button>`}<div class="ok" id="bt-msg"></div>`}</div>
+    <div class="tb-panel cs-add"><h3 style="margin-bottom:8px">Bitácora (${log.length})</h3>
+      <div class="hint">Así va el acta, en orden. Toca la hora para cambiarla.</div>
+      <div id="bt-log">${log.map(filaLog).join("") || '<div class="muted">Nada todavía. Empieza con «Iniciar la reunión».</div>'}</div></div>
     <div class="tb-panel cs-add"><h3 style="margin-bottom:8px">Reunión terminada</h3>
-      <div class="hint">Envía el acta a todo el Consejo (aunque hayan estado): asistencia, decisiones, notas, pendientes completados y nuevos.</div>
+      <div class="hint">Anota la hora de cierre y envía el acta a todo el Consejo (aunque hayan estado): presentes, la bitácora en orden, decisiones, notas y pendientes.</div>
       <button class="btn-sec" id="rr-vista" style="width:100%">Ver el acta antes de enviarla</button>
-      <button class="btn-primary reu-fin" id="rr-fin" style="width:100%;margin-top:8px" ${f > hoy ? "disabled" : ""}>${reu.terminada_en ? "Volver a enviar el acta" : "✓ Reunión terminada · enviar el acta"}</button>
+      <button class="btn-primary reu-fin" id="rr-fin" style="width:100%;margin-top:8px" ${f > hoy ? "disabled" : ""}>${reu.terminada_en ? "Volver a enviar el acta" : "■ Reunión terminada · enviar el acta"}</button>
       <div class="ok" id="rr-msg"></div></div>
   </div></div>`;
   $("rr-f").addEventListener("change", (e) => { if (e.target.value) { cs.reuF = e.target.value; csReunion(); } });
-  body.querySelectorAll("[data-ir]").forEach((b) => b.addEventListener("click", () => { cs.tab = b.dataset.ir; secConsejo(); }));
+  // La reunión tiene que existir en consejo_reuniones antes de guardar cosas
+  const asegurarReu = async (extra = {}) => {
+    const existe = d.reuniones.some((x) => x.fecha === f);
+    if (existe && !Object.keys(extra).length) return;
+    const { agendada, ...b } = reu;
+    const { error } = await sb.from("consejo_reuniones").upsert({ fecha: f, tipo: b.tipo || "Consejo", hora: b.hora || null, lugar: b.lugar || null, ...(existe ? {} : { notas: b.notas || null }), ...extra }, { onConflict: "fecha" });
+    if (error) throw error;
+    if (!existe) d.reuniones.push({ ...reu, ...extra });
+  };
+  const nuevaLinea = async (row) => {
+    const { error } = await sb.from("consejo_bitacora").insert({ reunion_fecha: f, creado_por_nombre: ctx.nombreCompleto, ...row });
+    if (error) throw error;
+  };
   const marcarAsis = async (pid, nombre, si) => {
-    if (si && !d.reuniones.some((x) => x.fecha === f)) {
-      const { error: e0 } = await sb.from("consejo_reuniones").upsert({ fecha: f, tipo: reu.tipo || "Consejo", hora: reu.hora || null, lugar: reu.lugar || null }, { onConflict: "fecha" });
-      if (e0) throw e0; d.reuniones.push({ ...reu });
-    }
+    if (si) await asegurarReu();
     const { error } = si ? await sb.from("consejo_asistencia").upsert({ reunion_fecha: f, persona_id: pid, nombre }, { onConflict: "reunion_fecha,persona_id" })
       : await sb.from("consejo_asistencia").delete().eq("reunion_fecha", f).eq("persona_id", pid);
     if (error) throw error;
@@ -7561,18 +7617,102 @@ async function csReunion() {
   $("rr-lista").querySelectorAll("[data-p]").forEach((b) => b.addEventListener("click", async () => {
     if (b.disabled) return; const si = !b.classList.contains("on"); b.disabled = true;
     b.classList.toggle("on", si); b.querySelector(".dot2").textContent = si ? "✓" : "";
-    try { await marcarAsis(b.dataset.p, b.dataset.n, si); } catch (e) { alert(e.message + (/consejo_asistencia/.test(e.message) ? " (falta ejecutar 35_brief_consejo.sql)" : "")); b.classList.toggle("on", !si); b.querySelector(".dot2").textContent = !si ? "✓" : ""; }
+    try {
+      await marcarAsis(b.dataset.p, b.dataset.n, si);
+      // Llegó después de empezar: queda en la bitácora
+      if (si && iniciada && !reu.terminada_en && f === hoy) { await nuevaLinea({ hora: ahoraHM(), tipo: "nota", texto: `Llegó ${b.dataset.n}` }); return csReunion(); }
+    } catch (e) { alert(e.message); b.classList.toggle("on", !si); b.querySelector(".dot2").textContent = !si ? "✓" : ""; }
     b.disabled = false;
-    body.querySelector(".tb-panel:nth-child(2) h3").textContent = `Asistencia (${$("rr-lista").querySelectorAll(".att.on").length} de ${lista.length})`;
+    $("rr-ah").textContent = `Presentes (${$("rr-lista").querySelectorAll(".att.on").length} de ${lista.length})`;
   }));
-  let t;
-  $("rr-q").addEventListener("input", (e) => { clearTimeout(t); t = setTimeout(async () => {
+  let tq;
+  $("rr-q").addEventListener("input", (e) => { clearTimeout(tq); tq = setTimeout(async () => {
     const q = e.target.value.trim(); if (q.length < 2) return ($("rr-res").innerHTML = "");
     const { data: r } = await sb.rpc("bautizo_buscar", { q });
     $("rr-res").innerHTML = (r || []).map((p, i) => `<div class="li"><div><b>${esc(p.nombre)}</b><div class="muted">${p.igho ? "IGHO " + esc(p.igho) : ""}</div></div><button class="btn-sec mini" data-add="${i}">Vino</button></div>`).join("") || '<div class="muted">No se encontró.</div>';
     $("rr-res").querySelectorAll("[data-add]").forEach((b) => b.addEventListener("click", async () => { const p = r[+b.dataset.add]; try { await marcarAsis(p.id, p.nombre, true); csReunion(); } catch (er) { alert(er.message); } }));
   }, 300); });
-  const msg = $("rr-msg"), aviso = (x, err) => { msg.classList.toggle("err", !!err); msg.textContent = x; };
+  // Iniciar
+  $("rr-ini")?.addEventListener("click", async () => {
+    const h = $("rr-ini-h").value || ahoraHM();
+    const presentes = lista.filter((p) => $("rr-lista").querySelector(`[data-p="${p.persona_id}"]`)?.classList.contains("on")).map((p) => p.nombre);
+    try {
+      await asegurarReu({ iniciada_en: h });
+      await nuevaLinea({ hora: h, tipo: "inicio", texto: presentes.length ? `Presentes (${presentes.length}): ${presentes.join(", ")}` : null });
+      csReunion();
+    } catch (e) { alert(e.message); }
+  });
+  // Bitácora
+  body.querySelectorAll("[data-bt]").forEach((b) => b.addEventListener("click", () => { bit.tipo = b.dataset.bt; csReunion(); }));
+  const msg = $("bt-msg"), falla = (x) => { msg.classList.add("err"); msg.textContent = x; };
+  const horas = () => ({ hora: $("bt-h").value || ahoraHM(), hora_fin: $("bt-h2").value || null });
+  $("bt-ag")?.addEventListener("change", (e) => { const a = agendaPend.find((x) => x.id === +e.target.value); if (a && !$("bt-x").value.trim()) $("bt-x").value = a.titulo; });
+  $("bt-ok")?.addEventListener("click", async () => {
+    const x = $("bt-x").value.trim(); if (!x) return $("bt-x").focus();
+    $("bt-ok").disabled = true;
+    try {
+      await asegurarReu();
+      if (t === "tema") {
+        const agId = +($("bt-ag")?.value || 0);
+        await nuevaLinea({ ...horas(), tipo: "tema", texto: x, ref_id: agId || null });
+        if (agId) await sb.from("consejo_agenda").update({ estado: "tratado", tratado_en: f }).eq("id", agId);
+      } else if (t === "nota") {
+        const { data: n, error } = await sb.from("consejo_notas").insert({ fecha: f, texto: x, autor_nombre: ctx.nombreCompleto }).select("id").single(); if (error) throw error;
+        await nuevaLinea({ ...horas(), tipo: "nota", texto: x, ref_id: n.id });
+      } else if (t === "decision") {
+        const tema = $("bt-tema").value.trim() || null;
+        const { data: dd, error } = await sb.from("consejo_decisiones").insert({ fecha: f, reunion: reu.tipo === "Consejo ampliado" ? "Consejo ampliado" : "Consejo", tema, texto: x, autor_nombre: ctx.nombreCompleto }).select("id").single(); if (error) throw error;
+        await nuevaLinea({ ...horas(), tipo: "decision", texto: (tema ? tema + ": " : "") + x, ref_id: dd.id });
+      } else if (t === "pendiente_nuevo") {
+        const resp = $("bt-resp").value.trim() || null;
+        const { data: tt, error } = await sb.from("consejo_tareas").insert({ descripcion: x, responsables: resp, fecha: f, vence: $("bt-v").value || null, creado_por_nombre: ctx.nombreCompleto }).select("id").single(); if (error) throw error;
+        await nuevaLinea({ ...horas(), tipo: "pendiente_nuevo", texto: x + (resp ? " — " + resp : "") + ($("bt-v").value ? ` (vence ${fmtCorta.format(fromYmd($("bt-v").value))})` : ""), ref_id: tt.id });
+      }
+      await cargarConsejo(); csReunion();
+    } catch (e) { $("bt-ok").disabled = false; falla(e.message); }
+  });
+  $("bt-x")?.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.tagName === "INPUT") $("bt-ok").click(); });
+  // Pendiente completado: buscar y tocar
+  const pintaRes = (q) => {
+    const re = patronBusqueda(q || "");
+    const xs = abiertas.filter((x) => coincide(re, x.descripcion, x.responsables)).slice(0, 12);
+    $("bt-res").innerHTML = xs.map((x) => `<div class="li"><div><b>${esc(x.descripcion)}</b><div class="muted">${esc(x.responsables || "")}${x.vence ? " · vence " + fmtCorta.format(fromYmd(x.vence)) : ""}</div></div><button class="btn-sec mini" data-hecho="${x.id}">✓ Hecho</button></div>`).join("") || '<div class="muted">No hay pendientes que coincidan.</div>';
+    $("bt-res").querySelectorAll("[data-hecho]").forEach((b) => b.addEventListener("click", async () => {
+      const tt = abiertas.find((x) => x.id === +b.dataset.hecho); b.disabled = true;
+      try {
+        await asegurarReu();
+        const { error } = await sb.from("consejo_tareas").update({ completado: true }).eq("id", tt.id); if (error) throw error;
+        await nuevaLinea({ ...horas(), tipo: "pendiente_hecho", texto: tt.descripcion + (tt.responsables ? " — " + tt.responsables : ""), ref_id: tt.id });
+        await cargarConsejo(); csReunion();
+      } catch (e) { b.disabled = false; falla(e.message); }
+    }));
+  };
+  if ($("bt-q")) { pintaRes(""); $("bt-q").addEventListener("input", (e) => pintaRes(e.target.value)); }
+  // Cambiar la hora o quitar una línea (también deshace lo que creó)
+  body.querySelectorAll("[data-bh]").forEach((b) => b.addEventListener("click", async () => {
+    const x = log.find((y) => y.id === +b.dataset.bh);
+    const v = prompt("Hora (ej. 19:15). Para un rango: 19:15-19:45", String(x.hora).slice(0, 5) + (x.hora_fin ? "-" + String(x.hora_fin).slice(0, 5) : "")); if (v === null) return;
+    const m = v.trim().match(/^(\d{1,2}):(\d{2})(?:\s*[-–]\s*(\d{1,2}):(\d{2}))?$/);
+    if (!m) return alert("Escribe la hora como 19:15 o 19:15-19:45");
+    const { error } = await sb.from("consejo_bitacora").update({ hora: `${m[1].padStart(2, "0")}:${m[2]}`, hora_fin: m[3] ? `${m[3].padStart(2, "0")}:${m[4]}` : null }).eq("id", x.id);
+    if (error) return alert(error.message); csReunion();
+  }));
+  body.querySelectorAll("[data-bdel]").forEach((b) => b.addEventListener("click", async () => {
+    const x = log.find((y) => y.id === +b.dataset.bdel);
+    const extra = { nota: "También se borra la nota.", decision: "También se borra la decisión.", pendiente_nuevo: "También se borra el pendiente.", pendiente_hecho: "El pendiente vuelve a quedar abierto.", tema: x.ref_id ? "El tema vuelve a la agenda." : "" }[x.tipo] || "";
+    if (!confirm(`¿Quitar esta línea de la bitácora? ${extra}`)) return;
+    if (x.ref_id) {
+      if (x.tipo === "nota") await sb.from("consejo_notas").delete().eq("id", x.ref_id);
+      if (x.tipo === "decision") await sb.from("consejo_decisiones").delete().eq("id", x.ref_id);
+      if (x.tipo === "pendiente_nuevo") await sb.from("consejo_tareas").delete().eq("id", x.ref_id);
+      if (x.tipo === "pendiente_hecho") await sb.from("consejo_tareas").update({ completado: false }).eq("id", x.ref_id);
+      if (x.tipo === "tema") await sb.from("consejo_agenda").update({ estado: "pendiente", tratado_en: null }).eq("id", x.ref_id);
+    }
+    const { error } = await sb.from("consejo_bitacora").delete().eq("id", x.id); if (error) return alert(error.message);
+    await cargarConsejo(); await cargarAgenda(); csReunion();
+  }));
+  // Acta
+  const rmsg = $("rr-msg"), aviso = (x, err) => { rmsg.classList.toggle("err", !!err); rmsg.textContent = x; };
   $("rr-vista").addEventListener("click", async () => {
     aviso("Armando el acta…");
     try { const r = await llamarCorreo({ accion: "acta_vista", fecha: f }); aviso(""); vistaCorreo(r.asunto, r.para, r.html); } catch (e) { aviso(e.message, true); }
@@ -7580,8 +7720,10 @@ async function csReunion() {
   $("rr-fin").addEventListener("click", async () => {
     if (!confirm(`¿Terminar la reunión del ${fmtCorta.format(fromYmd(f))} y enviar el acta a todo el Consejo?`)) return;
     $("rr-fin").disabled = true; aviso("Enviando el acta…");
-    try { const r = await llamarCorreo({ accion: "acta_enviar", fecha: f }); aviso(`✓ Acta enviada a ${r.enviados} persona(s).`); await cargarAgenda(); setTimeout(csReunion, 1500); }
-    catch (e) { aviso(e.message, true); $("rr-fin").disabled = false; }
+    try {
+      if (!reu.terminada_en && !log.some((x) => x.tipo === "fin")) { await asegurarReu(); await nuevaLinea({ hora: f === hoy ? ahoraHM() : (log[log.length - 1]?.hora_fin || log[log.length - 1]?.hora || "21:00"), tipo: "fin", texto: null }); }
+      const r = await llamarCorreo({ accion: "acta_enviar", fecha: f }); aviso(`✓ Acta enviada a ${r.enviados} persona(s).`); await cargarAgenda(); setTimeout(csReunion, 1500);
+    } catch (e) { aviso(e.message, true); $("rr-fin").disabled = false; }
   });
 }
 
@@ -8195,7 +8337,7 @@ async function revisarCenso(x) {
 // ===================================================================
 // AVISOS: notificaciones al teléfono + campana dentro de la app
 // ===================================================================
-const VERSION_APP = "2-dic · v25";
+const VERSION_APP = "2-dic · v26";
 const FUNCION_AVISOS = "swift-action"; // Edge Function en Supabase (se muestra como «notificar»)
 const av = { lista: [], noLeidas: 0, timer: null };
 const IR_A = [["", "Página principal"], ["domingo", "Este domingo"], ["anfitriones", "Anfitriones"], ["bienvenida", "Bienvenida"], ["igho", "Mi IGHO"], ["kidz", "Kidz"], ["worship", "Arco Worship"], ["formacion", "Formación Cristiana"], ["stand", "Stand de información"]];

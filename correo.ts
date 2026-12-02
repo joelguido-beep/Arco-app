@@ -182,6 +182,7 @@ async function armarBrief(reu: any) {
       ${fila("Invitados", invitados ? esc(invitados.join(", ")) : "El Consejo")}
     </table>
     ${reu.notas ? `<p style="margin:8px 0 0">${parrafos(reu.notas)}</p>` : ""}
+    ${reu.reflexion ? `${h3(esc(reu.reflexion_titulo || "Para esta semana"))}<p style="margin:0">${parrafos(reu.reflexion)}</p>` : ""}
     ${reu.mensaje ? `${h3("Palabra para el Consejo")}<div style="padding:12px 16px;background:#F4F1EC;border-left:4px solid #223382"><p style="margin:0">${parrafos(reu.mensaje)}</p></div>` : ""}
     ${h3(`Temas para conversar (${temas.length})`)}${temas.length ? ul(temas.map((a) => `<b>${esc(a.titulo)}</b>${a.categoria && a.categoria !== "tema" ? ` <span style="color:#6b6f8f">· ${CAT[a.categoria]}</span>` : ""}${a.quien ? ` <span style="color:#6b6f8f">(${esc(a.quien)})</span>` : ""}${a.detalle ? `<br><span style="color:#3B3F6B">${esc(a.detalle)}</span>` : ""}`)) : vacio}
     ${h3("Cuidado pastoral")}${(pa.data || []).length ? ul((pa.data || []).map((x) => `${PASTORAL[x.tipo]?.[0] || ""} <b>${PASTORAL[x.tipo]?.[1] || ""}:</b> ${esc(x.texto)}`)) : vacio}
@@ -204,6 +205,9 @@ async function enviarBrief(reu: any, forzar: boolean) {
 }
 
 // ---------- Acta: al terminar la reunión, a todo el Consejo ----------
+// Hora 12 h: 19:15 → 7:15 pm
+const h12 = (h?: string | null) => { if (!h) return ""; const [H, M] = h.split(":").map(Number); return `${((H + 11) % 12) + 1}:${String(M).padStart(2, "0")} ${H < 12 ? "am" : "pm"}`; };
+const BIT: Record<string, string> = { inicio: "Inicio", tema: "Se habló de", nota: "Nota", decision: "Decisión", pendiente_nuevo: "Nuevo pendiente", pendiente_hecho: "Pendiente completado", fin: "Fin" };
 async function armarActa(reu: any) {
   const f = reu.fecha;
   const [de, tn, tc, no, at, as] = await Promise.all([
@@ -214,6 +218,7 @@ async function armarActa(reu: any) {
     admin.from("consejo_agenda").select("*").eq("tratado_en", f).order("creado_en"),
     admin.from("consejo_asistencia").select("nombre, persona_id").eq("reunion_fecha", f).order("nombre"),
   ]);
+  const { data: bit } = await admin.from("consejo_bitacora").select("*").eq("reunion_fecha", f).order("hora").order("creado_en");
   const tipo = reu.tipo || "Consejo";
   const asunto = `Acta · ${tipo} ${fmtCorto(f)}`;
   const asistieron = (as.data || []).map((x) => x.nombre).filter(Boolean);
@@ -224,6 +229,10 @@ async function armarActa(reu: any) {
       ${reu.lugar ? fila("Dónde", esc(reu.lugar)) : ""}
       ${fila("Asistieron", asistieron.length ? `${asistieron.length}: ${esc(asistieron.join(", "))}` : "No se tomó asistencia")}
     </table>
+    ${(bit || []).length ? h3("Cómo fue la reunión") + `<table style="border-collapse:collapse;width:100%;font-size:15px">${(bit || []).map((b) => `<tr>
+      <td style="padding:6px 12px 6px 0;color:#223382;font-weight:bold;white-space:nowrap;vertical-align:top">${h12(b.hora)}${b.hora_fin ? "–" + h12(b.hora_fin) : ""}</td>
+      <td style="padding:6px 0;vertical-align:top;border-bottom:1px solid #F4F1EC"><span style="color:#6b6f8f">${BIT[b.tipo] || ""}${b.tipo === "inicio" || b.tipo === "fin" ? "" : ":"}</span>
+        ${b.tipo === "decision" ? `<b>${parrafos(b.texto || "")}</b>` : b.tipo === "pendiente_hecho" ? `✓ ${esc(b.texto || "")}` : parrafos(b.texto || "")}</td></tr>`).join("")}</table>` : ""}
     ${h3(`Decisiones (${(de.data || []).length})`)}${(de.data || []).length ? ul((de.data || []).map((d) => `${d.tema ? `<b>${esc(d.tema)}:</b> ` : ""}${parrafos(d.texto)}`)) : vacio}
     ${h3(`Notas (${generales.length})`)}${generales.length ? ul(generales.map((n) => `${n.tema ? `<b>${esc(n.tema)}:</b> ` : ""}${parrafos(n.texto)}`)) : vacio}
     ${h3(`Pendientes completados (${(tc.data || []).length})`)}${(tc.data || []).length ? ul((tc.data || []).map((t) => `✓ ${esc(t.descripcion)}${t.responsables ? ` <span style="color:#6b6f8f">— ${esc(t.responsables)}</span>` : ""}`)) : vacio}
