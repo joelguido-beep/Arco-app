@@ -1,6 +1,6 @@
 # App Iglesia Arco Ríos: project summary (to start a new chat)
 
-Attach this file when you start a new chat. The code lives in GitHub: **`joelguido-beep/Arco-app`** (branch `main`, served by GitHub Pages at https://joelguido-beep.github.io/Arco-app/). The Claude GitHub App is installed, so Claude can clone the repo and push changes directly (no need to attach `index.html`). **Joel's standing instruction: push every finished update straight to `main` on GitHub automatically, without asking first** (index.html, new SQL files and this summary). Joel still runs the SQL in Supabase himself. Current version: **2-dic v22** (shown under the title of the Avisos page; constant `VERSION_APP` in index.html; update both on each release).
+Attach this file when you start a new chat. The code lives in GitHub: **`joelguido-beep/Arco-app`** (branch `main`, served by GitHub Pages at https://joelguido-beep.github.io/Arco-app/). The Claude GitHub App is installed, so Claude can clone the repo and push changes directly (no need to attach `index.html`). **Joel's standing instruction: push every finished update straight to `main` on GitHub automatically, without asking first** (index.html, new SQL files and this summary). The Supabase connector is connected (2 Dec 2026): Claude can check the schema and apply new SQL files itself (it tells Joel before running anything that changes the database). Current version: **2-dic v22** (shown under the title of the Avisos page; constant `VERSION_APP` in index.html; update both on each release).
 
 ## What it is
 A web app in Spanish for Arco Ríos (Cuenca). It's a single `index.html` file hosted on **GitHub Pages**, and the data lives in **Supabase** (project `lmitwnfvelwbbkjkvmtb`).
@@ -218,7 +218,7 @@ Kidz with QR: camera check-in/check-out (photo confirmation, allergies, parent n
 - Supabase SQL editor tip: run each file in a New query with the whole file pasted; temp tables don't survive between statements there.
 
 ## Pending
-- Run `32_conyuge_pareja.sql`, then pair each Consejo spouse in Administración → Editar.
+- Pair each Consejo spouse in Administración → Editar (`32_conyuge_pareja.sql` already applied 2 Dec; 3 spouses marked, none paired yet).
 - Decide: should a paired spouse also edit (mark attendance) in the IGHOs they cover? (now read-only)
 - Email setup (v21): create a Resend account, verify a domain, add secrets RESEND_API_KEY and CORREO_DE, deploy `correo.ts` as function `correo` (Verify JWT off), run `31_calendario_correo.sql`, then Agenda → «Enviarme un correo de prueba». Fill in emails (Administración → Correos) and the usual meeting schedule (Agenda → Horario habitual).
 - Test notifications on an iPhone (Safari → Agregar a pantalla de inicio first); check the first Saturday reminder (Supabase → Edge Functions → swift-action → Logs, Saturday 20:00)
