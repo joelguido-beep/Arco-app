@@ -1,23 +1,27 @@
 // =====================================================================
-// Edge Function «correo» · Correos de la app Arco Ríos (con Resend)
+// Edge Function «correo» · Correos de la app Arco Ríos (Gmail o Resend)
 // Supabase → Edge Functions → Deploy a new function → nombre: correo
 // Pegar este archivo completo. En Settings de la función, apagar
 // «Verify JWT with legacy secret» (la función revisa los permisos sola).
 //
-// Secrets (Edge Functions → Secrets / Manage secrets):
-//   RESEND_API_KEY = la clave de Resend (empieza con re_)
-//   CORREO_DE      = remitente, ej.: Arco Ríos <consejo@tudominio.org>
-//                    (el dominio debe estar verificado en Resend)
+// Secrets (Edge Functions → Secrets). Se envía con Gmail si están:
+//   GMAIL_USER         = tu correo de Gmail (ej. joel@gmail.com)
+//   GMAIL_APP_PASSWORD = contraseña de aplicación de Google (16 letras)
+//   CORREO_NOMBRE      = (opcional) nombre del remitente, ej. «Joel Guido · Arco Ríos»
+// Si no, con Resend: RESEND_API_KEY y CORREO_DE (dominio verificado en Resend).
 //
 // Acciones (POST con JSON):
-//   { accion: "diario" }                 → cron de cada día 7:00 (con x-cron-secreto):
-//                                          recordatorios del día y, los lunes, el resumen de la reunión
-//   { accion: "prueba" }                 → correo de prueba a quien lo pide
-//   { accion: "vista_resumen" }          → arma el resumen sin enviarlo (para verlo en la app)
-//   { accion: "enviar_resumen" }         → envía ya el resumen al Consejo
+//   { accion: "diario" }                  → cron de cada día 8:00 (con x-cron-secreto):
+//                                           recordatorios del día y, los miércoles, el brief del Consejo
+//   { accion: "prueba" }                  → correo de prueba a quien lo pide
+//   { accion: "brief_vista", fecha }      → arma el brief de esa reunión sin enviarlo
+//   { accion: "brief_enviar", fecha }     → envía ya el brief a los invitados
+//   { accion: "acta_vista", fecha }       → arma el acta de esa reunión
+//   { accion: "acta_enviar", fecha }      → marca la reunión terminada y envía el acta a todo el Consejo
 //   { accion: "enviar_recordatorio", id } → envía ya un recordatorio
 // =====================================================================
 import { createClient } from "npm:@supabase/supabase-js@2";
+import nodemailer from "npm:nodemailer@6.9.16";
 
 const URL_APP = "https://joelguido-beep.github.io/Arco-app/";
 const cors = {
@@ -57,11 +61,20 @@ const plantilla = (titulo: string, cuerpo: string) => `<!doctype html><html><bod
 const h3 = (t: string) => `<h3 style="font-size:15px;margin:22px 0 8px;padding-bottom:4px;border-bottom:2px solid #F98513">${t}</h3>`;
 const ul = (xs: string[]) => `<ul style="margin:0;padding-left:20px">${xs.map((x) => `<li style="margin:4px 0">${x}</li>`).join("")}</ul>`;
 
-// ---------- Envío con Resend ----------
+// ---------- Envío: Gmail (si hay GMAIL_USER) o Resend ----------
 type Dest = { nombre: string; email: string };
+let smtp: ReturnType<typeof nodemailer.createTransport> | null = null;
 async function enviar(dest: Dest[], asunto: string, html: string) {
+  const gu = Deno.env.get("GMAIL_USER"), gp = Deno.env.get("GMAIL_APP_PASSWORD");
+  if (gu && gp) {
+    smtp ||= nodemailer.createTransport({ host: "smtp.gmail.com", port: 465, secure: true, auth: { user: gu, pass: gp.replace(/\s+/g, "") } });
+    const from = { name: Deno.env.get("CORREO_NOMBRE") || "Arco Ríos", address: gu };
+    let ok = 0;
+    for (const d of dest) { await smtp.sendMail({ from, to: d.nombre ? { name: d.nombre, address: d.email } : d.email, subject: asunto, html }); ok++; }
+    return ok;
+  }
   const key = Deno.env.get("RESEND_API_KEY"), de = Deno.env.get("CORREO_DE");
-  if (!key || !de) throw new Error("Falta configurar RESEND_API_KEY y CORREO_DE en los secrets de la función");
+  if (!key || !de) throw new Error("Falta configurar el correo: GMAIL_USER y GMAIL_APP_PASSWORD en los secrets de la función «correo»");
   let ok = 0;
   for (let i = 0; i < dest.length; i += 100) {
     const lote = dest.slice(i, i + 100).map((d) => ({ from: de, to: [d.email], subject: asunto, html }));
@@ -111,73 +124,123 @@ async function enviarRecordatorio(id: number) {
   return n;
 }
 
-// ---------- Resumen del lunes para el Consejo ----------
-async function armarResumen(hoy: string) {
+// ---------- Reunión de la semana ----------
+// La reunión cuyo brief sale el miércoles «hoy» (o la próxima desde «hoy»): la agendada entre hoy y hoy+6,
+// o la del horario habitual.
+async function reunionDesde(hoy: string) {
   const { data: cfg } = await admin.from("consejo_config").select("*").eq("id", 1).maybeSingle();
   const { data: rs } = await admin.from("consejo_reuniones").select("*").gte("fecha", hoy).lte("fecha", sumar(hoy, 6)).order("fecha").limit(1);
-  let reu = rs?.[0] || null;
-  if (!reu && cfg?.dia_semana != null) {
+  if (rs?.[0]) return { reu: rs[0], cfg };
+  if (cfg?.dia_semana != null) {
     let f = hoy; while (dow(f) !== cfg.dia_semana) f = sumar(f, 1);
-    reu = { fecha: f, tipo: cfg.tipo || "Consejo", hora: cfg.hora, lugar: cfg.lugar, notas: null, resumen_enviado_en: null, _config: true };
+    return { reu: { fecha: f, tipo: cfg.tipo || "Consejo", hora: cfg.hora, lugar: cfg.lugar, notas: null, invitados: null, mensaje: null, resumen_enviado_en: null, _nueva: true }, cfg };
   }
-  if (reu?.tipo === "No hay reunión") return { sinReunion: true, reu, asunto: "", html: "" };
-  const hasta = reu?.fecha || sumar(hoy, 7);
+  return { reu: null, cfg };
+}
+async function reunionDe(fecha: string) {
+  const { data: cfg } = await admin.from("consejo_config").select("*").eq("id", 1).maybeSingle();
+  const { data: r } = await admin.from("consejo_reuniones").select("*").eq("fecha", fecha).maybeSingle();
+  return r || { fecha, tipo: cfg?.tipo || "Consejo", hora: cfg?.hora, lugar: cfg?.lugar, notas: null, invitados: null, mensaje: null, resumen_enviado_en: null, _nueva: true };
+}
+// El miércoles de la semana de la reunión (el mismo día o antes)
+const miercolesDe = (f: string) => sumar(f, -((dow(f) - 3 + 7) % 7));
+const nombreDe = async (ids: string[]) => {
+  if (!ids?.length) return new Map<string, string>();
+  const { data } = await admin.from("personas").select("id, nombres, apellidos").in("id", ids);
+  return new Map((data || []).map((p) => [p.id, `${p.nombres} ${p.apellidos || ""}`.trim()]));
+};
+const PASTORAL: Record<string, [string, string]> = { fallecimiento: ["🕊️", "Fallecimiento"], hospitalizacion: ["🏥", "Hospitalización"], celebracion: ["🎉", "Celebración"], otro: ["🙏", "Cuidado pastoral"] };
+const CAT: Record<string, string> = { tema: "Tema", tarea: "Tarea", decision: "Decisión", reporte: "Reporte" };
+const fila = (k: string, v: string) => `<tr><td style="padding:4px 12px 4px 0;color:#6b6f8f;width:90px;vertical-align:top">${k}</td><td>${v}</td></tr>`;
+const parrafos = (t: string) => esc(t).replace(/\n{2,}/g, "</p><p style=\"margin:10px 0 0\">").replace(/\n/g, "<br>");
+const vacio = '<p style="margin:0;color:#6b6f8f">Nada por ahora.</p>';
 
-  const [ag, ta, ev, rec, pr] = await Promise.all([
+// ---------- Brief del miércoles ----------
+async function armarBrief(reu: any) {
+  const f = reu.fecha, w = miercolesDe(f);
+  const dom1 = sumar(w, 4), dom2 = sumar(w, 11);   // los dos domingos para anunciar
+  const [ag, pa, ta, ev] = await Promise.all([
     admin.from("consejo_agenda").select("*").eq("estado", "pendiente").order("creado_en"),
-    admin.from("consejo_tareas").select("descripcion, responsables, fecha, vence, completado, descartada_en").eq("completado", false).is("descartada_en", null),
-    admin.from("cal_eventos").select("*").gte("fecha", hoy).lte("fecha", sumar(hoy, 42)).order("fecha"),
-    admin.from("cal_recordatorios").select("envio, clase, cal_eventos(titulo, fecha)").is("enviado_en", null).gte("envio", hoy).lte("envio", sumar(hoy, 6)).order("envio"),
-    admin.from("programa_domingo").select("fecha, predicador").gte("fecha", hoy).lte("fecha", sumar(hoy, 28)).order("fecha"),
+    admin.from("consejo_pastoral").select("*").eq("reunion_fecha", f).order("creado_en"),
+    admin.from("consejo_tareas").select("descripcion, responsables, fecha, vence").eq("completado", false).is("descartada_en", null),
+    admin.from("cal_eventos").select("*").gte("fecha", w).lte("fecha", sumar(w, 49)).order("fecha"),
   ]);
-  const agenda = (ag.data || []).filter((a) => !a.reunion_fecha || a.reunion_fecha <= hasta);
-  const cat = (c: string) => agenda.filter((a) => a.categoria === c);
-  const item = (a: { titulo: string; detalle?: string; quien?: string }) => `<b>${esc(a.titulo)}</b>${a.quien ? ` <span style="color:#6b6f8f">(${esc(a.quien)})</span>` : ""}${a.detalle ? `<br><span style="color:#3B3F6B">${esc(a.detalle)}</span>` : ""}`;
-  const tareas = ta.data || [];
-  const vencen = tareas.filter((t) => t.vence && t.vence <= hasta).sort((a, b) => (a.vence! < b.vence! ? -1 : 1));
-  const viejas = tareas.filter((t) => !t.vence && t.fecha && t.fecha <= sumar(hoy, -30)).length;
+  const temas = (ag.data || []).filter((a) => !a.reunion_fecha || a.reunion_fecha <= f);
+  const inv = reu.invitados?.length ? await nombreDe(reu.invitados) : null;
+  const invitados = inv ? [...inv.values()].sort() : null;
   const eventos = ev.data || [];
-  // Lo que hay que anunciar este domingo y el siguiente
-  const dom1 = (() => { let d = hoy; while (dow(d) !== 0) d = sumar(d, 1); return d; })();
-  const anunciar = eventos.filter((e) => { const [a, b] = domingosAntes(e.fecha); return a === dom1 || b === dom1; });
-
-  const tipoReu = reu?.tipo || "Consejo";
-  const cuando = reu ? `${fmtLargo(reu.fecha)}${reu.hora ? ", " + hhmm(reu.hora) : ""}` : "Fecha por confirmar";
-  const asunto = `Reunión ${tipoReu === "Consejo ampliado" ? "del Consejo ampliado" : "del Consejo"} · ${reu ? fmtCorto(reu.fecha) : "esta semana"}`;
-  const vacio = '<p style="margin:0;color:#6b6f8f">Nada por ahora.</p>';
+  const anunciar = eventos.filter((e) => domingosAntes(e.fecha)[0] === dom1);
+  const proximos = eventos.filter((e) => e.fecha <= sumar(w, 42));
+  const tareas = (ta.data || []).sort((a, b) => (a.vence || "9999") < (b.vence || "9999") ? -1 : (a.vence || "9999") > (b.vence || "9999") ? 1 : (a.fecha < b.fecha ? 1 : -1));
+  const tipo = reu.tipo || "Consejo";
+  const asunto = `${tipo === "Consejo ampliado" ? "Consejo ampliado" : "Consejo"} · ${fmtCorto(f)}${reu.hora ? " " + hhmm(reu.hora) : ""}`;
   const cuerpo = `
     <table style="border-collapse:collapse;width:100%;font-size:15px;margin-bottom:6px">
-      <tr><td style="padding:4px 12px 4px 0;color:#6b6f8f;width:90px">Reunión</td><td><b>${esc(tipoReu)}</b></td></tr>
-      <tr><td style="padding:4px 12px 4px 0;color:#6b6f8f">Cuándo</td><td>${esc(cuando)}</td></tr>
-      ${reu?.lugar ? `<tr><td style="padding:4px 12px 4px 0;color:#6b6f8f">Dónde</td><td>${esc(reu.lugar)}</td></tr>` : ""}
+      ${fila("Reunión", `<b>${esc(tipo)}</b>`)}
+      ${fila("Cuándo", `${fmtLargo(f)}${reu.hora ? ", " + hhmm(reu.hora) : ""}`)}
+      ${fila("Dónde", reu.lugar ? esc(reu.lugar) : "Por confirmar")}
+      ${fila("Invitados", invitados ? esc(invitados.join(", ")) : "El Consejo")}
     </table>
-    ${reu?.notas ? `<p style="margin:8px 0 0">${esc(reu.notas).replace(/\n/g, "<br>")}</p>` : ""}
-    ${h3(`Decisiones por tomar (${cat("decision").length})`)}${cat("decision").length ? ul(cat("decision").map(item)) : vacio}
-    ${h3(`Reportes (${cat("reporte").length})`)}${cat("reporte").length ? ul(cat("reporte").map(item)) : vacio}
-    ${h3(`Tareas para revisar (${cat("tarea").length + vencen.length})`)}
-    ${cat("tarea").length || vencen.length ? ul([
-      ...cat("tarea").map(item),
-      ...vencen.map((t) => `<b>${esc(t.descripcion)}</b>${t.responsables ? ` <span style="color:#6b6f8f">(${esc(t.responsables)})</span>` : ""} · <span style="color:${t.vence! < hoy ? "#C0392B" : "#F98513"}">${t.vence! < hoy ? "venció" : "vence"} ${fmtCorto(t.vence!)}</span>`),
-    ]) : vacio}
-    ${viejas ? `<p style="margin:8px 0 0;color:#6b6f8f">Además hay ${viejas} pendiente(s) sin fecha con más de 30 días.</p>` : ""}
-    ${h3("Anunciar este domingo")}${anunciar.length ? ul(anunciar.map((e) => `<b>${esc(e.titulo)}</b> · ${fmtCorto(e.fecha)}`)) : vacio}
-    ${h3("Próximas 6 semanas")}${eventos.length ? ul(eventos.map((e) => `${fmtCorto(e.fecha)}${e.hora ? " " + hhmm(e.hora) : ""} · <b>${esc(e.titulo)}</b> <span style="color:#6b6f8f">${TIPO_EV[e.tipo] || ""}${e.responsable ? " · " + esc(e.responsable) : ""}</span>`)) : vacio}
-    ${(pr.data || []).filter((p) => p.predicador).length ? h3("Quién predica") + ul((pr.data || []).filter((p) => p.predicador).map((p) => `${fmtCorto(p.fecha)} · ${esc(p.predicador)}`)) : ""}
-    ${(rec.data || []).length ? h3("Recordatorios que salen esta semana") + ul((rec.data || []).map((r: any) => `${fmtCorto(r.envio)} · ${r.clase === "anunciar" ? "Anunciar" : r.clase === "planificar" ? "Planificar" : "Recordatorio"}: ${esc(r.cal_eventos?.titulo)}`)) : ""}`;
-  return { sinReunion: false, reu, asunto, html: plantilla(asunto, cuerpo) };
+    ${reu.notas ? `<p style="margin:8px 0 0">${parrafos(reu.notas)}</p>` : ""}
+    ${reu.mensaje ? `${h3("Palabra para el Consejo")}<div style="padding:12px 16px;background:#F4F1EC;border-left:4px solid #223382"><p style="margin:0">${parrafos(reu.mensaje)}</p></div>` : ""}
+    ${h3(`Temas para conversar (${temas.length})`)}${temas.length ? ul(temas.map((a) => `<b>${esc(a.titulo)}</b>${a.categoria && a.categoria !== "tema" ? ` <span style="color:#6b6f8f">· ${CAT[a.categoria]}</span>` : ""}${a.quien ? ` <span style="color:#6b6f8f">(${esc(a.quien)})</span>` : ""}${a.detalle ? `<br><span style="color:#3B3F6B">${esc(a.detalle)}</span>` : ""}`)) : vacio}
+    ${h3("Cuidado pastoral")}${(pa.data || []).length ? ul((pa.data || []).map((x) => `${PASTORAL[x.tipo]?.[0] || ""} <b>${PASTORAL[x.tipo]?.[1] || ""}:</b> ${esc(x.texto)}`)) : vacio}
+    ${h3(`Para anunciar los domingos ${fmtCorto(dom1)} y ${fmtCorto(dom2)}`)}${anunciar.length ? ul(anunciar.map((e) => `<b>${esc(e.titulo)}</b> · ${fmtLargo(e.fecha)}${e.hora ? ", " + hhmm(e.hora) : ""}${e.lugar ? " · " + esc(e.lugar) : ""}${e.responsable ? ` <span style="color:#6b6f8f">(${esc(e.responsable)})</span>` : ""}`)) : vacio}
+    ${proximos.length ? h3("Próximas 6 semanas") + ul(proximos.map((e) => `${fmtCorto(e.fecha)}${e.hora ? " " + hhmm(e.hora) : ""} · <b>${esc(e.titulo)}</b> <span style="color:#6b6f8f">${TIPO_EV[e.tipo] || ""}${e.responsable ? " · " + esc(e.responsable) : ""}</span>`)) : ""}
+    ${h3(`Pendientes (${tareas.length})`)}${tareas.length ? ul(tareas.map((t) => `${esc(t.descripcion)}${t.responsables ? ` <span style="color:#6b6f8f">— ${esc(t.responsables)}</span>` : ""}${t.vence ? ` · <span style="color:${t.vence < hoyEc() ? "#C0392B" : "#F98513"}">${t.vence < hoyEc() ? "venció" : "vence"} ${fmtCorto(t.vence)}</span>` : ""}`)) : vacio}`;
+  return { asunto, html: plantilla(asunto, cuerpo), para: invitados };
+}
+async function enviarBrief(reu: any, forzar: boolean) {
+  if (!reu) return { enviados: 0, nota: "No hay reunión agendada ni horario habitual" };
+  if (reu.tipo === "No hay reunión") return { enviados: 0, nota: "Esta semana no hay reunión" };
+  if (!forzar && reu.resumen_enviado_en) return { enviados: 0, nota: "Ya se envió" };
+  const b = await armarBrief(reu);
+  const dest = reu.invitados?.length ? await destinatarios([], reu.invitados) : await destinatarios(["consejo"], []);
+  const n = dest.length ? await enviar(dest, b.asunto, b.html) : 0;
+  const { _nueva, ...row } = reu;
+  await admin.from("consejo_reuniones").upsert({ ...row, resumen_enviado_en: new Date().toISOString() }, { onConflict: "fecha" });
+  await registrar("brief", b.asunto, n);
+  return { enviados: n, a: dest.map((d) => d.nombre) };
 }
 
-async function enviarResumen(hoy: string, forzar: boolean) {
-  const r = await armarResumen(hoy);
-  if (r.sinReunion) return { enviados: 0, nota: "Esta semana no hay reunión" };
-  if (!forzar && r.reu?.resumen_enviado_en) return { enviados: 0, nota: "Ya se envió" };
+// ---------- Acta: al terminar la reunión, a todo el Consejo ----------
+async function armarActa(reu: any) {
+  const f = reu.fecha;
+  const [de, tn, tc, no, at, as] = await Promise.all([
+    admin.from("consejo_decisiones").select("*").eq("fecha", f).order("id"),
+    admin.from("consejo_tareas").select("*").eq("fecha", f).order("id"),
+    admin.from("consejo_tareas").select("*").eq("completado_en", f).order("id"),
+    admin.from("consejo_notas").select("*, consejo_tareas(descripcion)").eq("fecha", f).order("creado_en"),
+    admin.from("consejo_agenda").select("*").eq("tratado_en", f).order("creado_en"),
+    admin.from("consejo_asistencia").select("nombre, persona_id").eq("reunion_fecha", f).order("nombre"),
+  ]);
+  const tipo = reu.tipo || "Consejo";
+  const asunto = `Acta · ${tipo} ${fmtCorto(f)}`;
+  const asistieron = (as.data || []).map((x) => x.nombre).filter(Boolean);
+  const generales = (no.data || []).filter((n) => !n.tarea_id), deTareas = (no.data || []).filter((n) => n.tarea_id);
+  const cuerpo = `
+    <table style="border-collapse:collapse;width:100%;font-size:15px;margin-bottom:6px">
+      ${fila("Reunión", `<b>${esc(tipo)}</b> · ${fmtLargo(f)}${reu.hora ? ", " + hhmm(reu.hora) : ""}`)}
+      ${reu.lugar ? fila("Dónde", esc(reu.lugar)) : ""}
+      ${fila("Asistieron", asistieron.length ? `${asistieron.length}: ${esc(asistieron.join(", "))}` : "No se tomó asistencia")}
+    </table>
+    ${h3(`Decisiones (${(de.data || []).length})`)}${(de.data || []).length ? ul((de.data || []).map((d) => `${d.tema ? `<b>${esc(d.tema)}:</b> ` : ""}${parrafos(d.texto)}`)) : vacio}
+    ${h3(`Notas (${generales.length})`)}${generales.length ? ul(generales.map((n) => `${n.tema ? `<b>${esc(n.tema)}:</b> ` : ""}${parrafos(n.texto)}`)) : vacio}
+    ${h3(`Pendientes completados (${(tc.data || []).length})`)}${(tc.data || []).length ? ul((tc.data || []).map((t) => `✓ ${esc(t.descripcion)}${t.responsables ? ` <span style="color:#6b6f8f">— ${esc(t.responsables)}</span>` : ""}`)) : vacio}
+    ${h3(`Pendientes nuevos (${(tn.data || []).length})`)}${(tn.data || []).length ? ul((tn.data || []).map((t) => `${esc(t.descripcion)}${t.responsables ? ` <span style="color:#6b6f8f">— ${esc(t.responsables)}</span>` : ""}${t.vence ? ` · vence ${fmtCorto(t.vence)}` : ""}`)) : vacio}
+    ${deTareas.length ? h3("Avances en pendientes") + ul(deTareas.map((n: any) => `${esc(n.texto)} <span style="color:#6b6f8f">(sobre: ${esc(n.consejo_tareas?.descripcion || "")})</span>`)) : ""}
+    ${(at.data || []).length ? h3("Temas tratados") + ul((at.data || []).map((a) => `${esc(a.titulo)}${a.categoria && a.categoria !== "tema" ? ` <span style="color:#6b6f8f">· ${CAT[a.categoria]}</span>` : ""}`)) : ""}`;
+  return { asunto, html: plantilla(asunto, cuerpo), asistieron };
+}
+async function enviarActa(fecha: string) {
+  const reu = await reunionDe(fecha);
+  const a = await armarActa(reu);
   const dest = await destinatarios(["consejo"], []);
-  const n = dest.length ? await enviar(dest, r.asunto, r.html) : 0;
-  if (r.reu) await admin.from("consejo_reuniones").upsert({
-    fecha: r.reu.fecha, tipo: r.reu.tipo, hora: r.reu.hora, lugar: r.reu.lugar, notas: r.reu.notas, resumen_enviado_en: new Date().toISOString(),
-  }, { onConflict: "fecha" });
-  await registrar("resumen", r.asunto, n);
-  return { enviados: n };
+  const n = dest.length ? await enviar(dest, a.asunto, a.html) : 0;
+  const { _nueva, ...row } = reu as any;
+  await admin.from("consejo_reuniones").upsert({ ...row, terminada_en: row.terminada_en || new Date().toISOString(), acta_enviada_en: new Date().toISOString() }, { onConflict: "fecha" });
+  await registrar("acta", a.asunto, n);
+  return { enviados: n, a: dest.map((d) => d.nombre) };
 }
 
 // ---------- ¿Quién llama? ----------
@@ -211,8 +274,12 @@ Deno.serve(async (req) => {
         try { await enviarRecordatorio(r.id); out.recordatorios = (out.recordatorios as number) + 1; }
         catch (e) { console.error(e); await admin.from("cal_recordatorios").update({ error: String((e as Error).message || e) }).eq("id", r.id); }
       }
-      const { data: cfg } = await admin.from("consejo_config").select("resumen_lunes").eq("id", 1).maybeSingle();
-      if (dow(hoy) === 1 && cfg?.resumen_lunes !== false) out.resumen = await enviarResumen(hoy, false);
+      if (dow(hoy) === 3) {
+        const { reu, cfg } = await reunionDesde(hoy);
+        if (cfg?.brief_miercoles !== false) {
+          try { out.brief = await enviarBrief(reu, false); } catch (e) { console.error(e); out.brief = { error: String((e as Error).message || e) }; }
+        }
+      }
       return resp(out);
     }
 
@@ -225,16 +292,26 @@ Deno.serve(async (req) => {
       const dest = await destinatarios([], pf?.persona_id ? [pf.persona_id] : []);
       if (!dest.length && u.email && !u.email.endsWith("@arcorios.app")) dest.push({ nombre: "", email: u.email });
       if (!dest.length) return resp({ error: "No tienes correo guardado. Agrégalo en Mi perfil." }, 400);
-      const n = await enviar(dest, "Correos de Arco Ríos ✓", plantilla("Correos activados ✓", "<p style=\"margin:0\">Así te llegarán los recordatorios y el resumen de la reunión del Consejo.</p>"));
+      const n = await enviar(dest, "Correos de Arco Ríos ✓", plantilla("Correos activados ✓", "<p style=\"margin:0\">Así te llegarán los recordatorios, el brief del miércoles y el acta del Consejo.</p>"));
       await registrar("prueba", "Prueba", n, dest[0].email);
       return resp({ enviados: n, a: dest[0].email });
     }
-    if (body.accion === "vista_resumen") {
-      const r = await armarResumen(hoy);
-      const dest = await destinatarios(["consejo"], []);
-      return resp({ ...r, para: dest.map((d) => d.nombre) });
+    const fechaOk = (f: unknown) => typeof f === "string" && /^\d{4}-\d{2}-\d{2}$/.test(f);
+    if (body.accion === "brief_vista" || body.accion === "brief_enviar") {
+      const reu = fechaOk(body.fecha) ? await reunionDe(body.fecha) : (await reunionDesde(hoy)).reu;
+      if (!reu) return resp({ error: "No hay reunión agendada ni horario habitual" }, 400);
+      if (body.accion === "brief_enviar") return resp(await enviarBrief(reu, true));
+      const b = await armarBrief(reu);
+      const dest = reu.invitados?.length ? await destinatarios([], reu.invitados) : await destinatarios(["consejo"], []);
+      return resp({ ...b, para: dest.map((d) => d.nombre), fecha: reu.fecha });
     }
-    if (body.accion === "enviar_resumen") return resp(await enviarResumen(hoy, true));
+    if (body.accion === "acta_vista" || body.accion === "acta_enviar") {
+      if (!fechaOk(body.fecha)) return resp({ error: "Falta la fecha de la reunión" }, 400);
+      if (body.accion === "acta_enviar") return resp(await enviarActa(body.fecha));
+      const a = await armarActa(await reunionDe(body.fecha));
+      const dest = await destinatarios(["consejo"], []);
+      return resp({ ...a, para: dest.map((d) => d.nombre) });
+    }
     if (body.accion === "enviar_recordatorio") return resp({ enviados: await enviarRecordatorio(Number(body.id)) });
 
     return resp({ error: "Acción desconocida" }, 400);

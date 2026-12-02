@@ -1,6 +1,6 @@
 # App Iglesia Arco Ríos: project summary (to start a new chat)
 
-Attach this file when you start a new chat. The code lives in GitHub: **`joelguido-beep/Arco-app`** (branch `main`, served by GitHub Pages at https://joelguido-beep.github.io/Arco-app/). The Claude GitHub App is installed, so Claude can clone the repo and push changes directly (no need to attach `index.html`). **Joel's standing instruction: push every finished update straight to `main` on GitHub automatically, without asking first** (index.html, new SQL files and this summary). The Supabase connector is connected (2 Dec 2026): Claude can check the schema and apply new SQL files itself (it tells Joel before running anything that changes the database). Current version: **2-dic v24** (shown under the title of the Avisos page; constant `VERSION_APP` in index.html; update both on each release).
+Attach this file when you start a new chat. The code lives in GitHub: **`joelguido-beep/Arco-app`** (branch `main`, served by GitHub Pages at https://joelguido-beep.github.io/Arco-app/). The Claude GitHub App is installed, so Claude can clone the repo and push changes directly (no need to attach `index.html`). **Joel's standing instruction: push every finished update straight to `main` on GitHub automatically, without asking first** (index.html, new SQL files and this summary). The Supabase connector is connected (2 Dec 2026): Claude can check the schema and apply new SQL files itself (it tells Joel before running anything that changes the database). Current version: **2-dic v25** (shown under the title of the Avisos page; constant `VERSION_APP` in index.html; update both on each release).
 
 ## What it is
 A web app in Spanish for Arco Ríos (Cuenca). It's a single `index.html` file hosted on **GitHub Pages**, and the data lives in **Supabase** (project `lmitwnfvelwbbkjkvmtb`).
@@ -8,7 +8,7 @@ A web app in Spanish for Arco Ríos (Cuenca). It's a single `index.html` file ho
 - Publishable key (safe to keep in the app): `sb_publishable_hCMTSR9Rnacl85NXiQpn5Q_L9JlmJ3m`
 - Never put the service_role / secret key in the app.
 - Edge Functions: shown as **notificar** but its URL slug is **`swift-action`** (FUNCION_AVISOS in index.html and the cron URL use swift-action) (code: `notificar.ts`, "Verify JWT" off): sends push notifications (Avisos and the Saturday reminder). VAPID keys create themselves the first time and live in `ajustes_privados` with the cron secret.
-- Edge Function: **`correo`** (code: `correo.ts`, "Verify JWT" off): emails through Resend. Secrets RESEND_API_KEY and CORREO_DE (sender on a domain verified in Resend). Daily cron `correo-diario` 12:00 UTC (7:00 Ecuador) sends the day's calendar reminders and, on Mondays, the Consejo meeting briefing. If Supabase gives it a different URL slug, change FUNCION_CORREO in index.html and the URL in the cron.
+- Edge Function: **`correo`** (code: `correo.ts`, deployed 2 Dec via the Supabase connector, slug `correo`, Verify JWT off): sends through **Joel's Gmail** (secrets GMAIL_USER, GMAIL_APP_PASSWORD = Google app password, optional CORREO_NOMBRE); falls back to Resend (RESEND_API_KEY + CORREO_DE) if Gmail isn't set. Resend has no verified domain. Daily cron `correo-diario` 13:00 UTC (8:00 Ecuador): calendar reminders + on **Wednesdays the Consejo brief**. Actions: prueba, brief_vista/brief_enviar, acta_vista/acta_enviar, enviar_recordatorio.
 - Edge Function: named **`hyper-api`** in Supabase (code: `admin-usuarios.ts`), with "Verify JWT with legacy secret" turned **off**. Admin actions check the admin role in code; `registro_padre` is public (parents create their own account); `crear_lider_igho` is allowed for admin or the Consejo member who covers that IGHO, and only gives the `lider_igho` role to that IGHO's registered leader.
 
 ## Design (v14: light theme, Arco Ríos palette)
@@ -59,6 +59,7 @@ A web app in Spanish for Arco Ríos (Cuenca). It's a single `index.html` file ho
 34. `32_conyuge_pareja.sql`: conyuges_consejo.pareja_user_id (the Consejo member they're married to); guardar_pareja_conyuge() (admin; also sets that Consejo member's spouse in consejo_visitantes so they appear together in IGHO attendance); mi_pareja_consejo(); mi_cobertura() (own coverage, or the partner's for a paired spouse)
 35. `33_canciones_bpm_notas.sql`: canciones.bpm (20–300) + canciones.notas_url (link to the team's notes)
 36. `34_bautizos_secretaria_asistencia_fc.sql`: stand_actividades.tipo adds 'bautizo'; stand_registros.bautizado_en / bautizado_por_nombre; personas.fecha_bautismo; puede_bautizos() (Consejo/admin, Anfitriones, Stand team), bautizo_actividades(), bautizo_lista(), bautizo_marcar() (sets personas.bautizado + fecha_bautismo; creates the person if registered by name only), bautizo_buscar(), bautizo_agregar(); puede_secretaria() (Consejo/admin/secretaría), sec_eventos(), sec_inscritos(), sec_bautizados(), sec_cursos(); fc_inscripciones.estado adds 'incompleto'; fc_asistencia (inscripcion_id, fecha) + fc_marcar(); fc_estado() accepts incompleto
+37. `35_brief_consejo.sql`: consejo_reuniones.invitados uuid[] (null = Consejo) / mensaje / terminada_en / acta_enviada_en; consejo_config.brief_miercoles; consejo_agenda.categoria adds 'tema' (default); consejo_pastoral (reunion_fecha, tipo fallecimiento/hospitalizacion/celebracion/otro, texto); consejo_asistencia (reunion_fecha, persona_id, nombre); consejo_notas.tarea_id nullable + tema (general notes); consejo_invitables(); correo_destinatarios also uses an invited person's login email; cron correo-diario moved to 13:00 UTC; fixes recordatorio-siervos URL (/notificar → /swift-action)
 
 ## Roles
 - `admin`, `anciano` (shown as **Miembro del Consejo**), `secretaria`, `finanzas`
@@ -221,6 +222,14 @@ Kidz with QR: camera check-in/check-out (photo confirmation, allergies, parent n
 - Formación class page: «Pasar lista» panel with one button per class date (C1 · 3 dic …, or Vie/Sáb for intensives; opens on today or the last class), tap who came; each person shows «x de 7 clases». At the end: ✓ Completó (adds the course to their profile, as before) or Incompleto (new state); also Se retiró / Volver a inscrito.
 - Only people baptized through the app have fecha_bautismo; the census only gave yes/no.
 
+## Resumen tiles, Consejo brief, meeting attendance and acta (2 Dec 2026, v25)
+- Resumen: tiles (pintarMosaico) instead of the folder stack; tapping a tile opens that card full (resDetalle); top back arrow or «‹ Resumen» returns.
+- Reunión del Consejo tabs: **Esta semana** (was Agenda) · **Reunión** · Pendientes · Decisiones · **Notas** · Acta.
+- Esta semana = the Wednesday brief editor for the next meeting: reunion (date/type/time/place, editable), Invitados (default Consejo; checklist by group: Consejo, Cónyuges, Líderes de ministerio, Líderes de IGHO; shows who has no email), Palabra para el Consejo (Joel's message: Bible reminder or leadership manual text), Cuidado pastoral (🕊️ fallecimiento / 🏥 hospitalización / 🎉 celebración / 🙏 otro), Temas para conversar (agenda items, new category Tema), status line («Se envía el miércoles … a las 8:00. Puedes editarlo hasta entonces» / «Enviado»). Right side: Ver cómo queda el correo, Enviarlo ahora, prueba, Horario habitual (with «Enviar el brief cada miércoles»), Pendientes, calendar.
+- Brief email (Wednesday 8:00 to invitees): who/where/when, Palabra, Temas, Cuidado pastoral, «Para anunciar los domingos X y Y» (events whose first announcing Sunday is the Sunday after that Wednesday — same rule as the calendar's «miércoles antes de los 2 domingos»), next 6 weeks, all open Pendientes. Sent once (resumen_enviado_en).
+- Reunión tab: pick the meeting (defaults to today's / last unfinished / next), tap attendance (invitees + search anyone), shortcuts to add decisions/notes, «Ver el acta» and «✓ Reunión terminada · enviar el acta» → acta email to the whole Consejo: attendance, decisions, notes, completed and new pendientes, progress notes, topics treated (all dated that day).
+- Notas tab: general meeting notes (date, optional tema, text), searchable; they appear in the Acta tab and the acta email.
+
 ## Status (23 Nov 2026, end of day)
 - Notifications work on Joel's Android (function `swift-action` deployed with notificar.ts, Verify JWT off).
 - To confirm: `21_censo_rellenar.sql` and `22_stand_igho.sql` run in Supabase; cron job `recordatorio-siervos` points to `/functions/v1/swift-action` (check: `select command from cron.job where jobname = 'recordatorio-siervos';`).
@@ -231,10 +240,10 @@ Kidz with QR: camera check-in/check-out (photo confirmation, allergies, parent n
 - Supabase SQL editor tip: run each file in a New query with the whole file pasted; temp tables don't survive between statements there.
 
 ## Pending
-- Apply `34_bautizos_secretaria_asistencia_fc.sql` (Supabase asked for confirmation on 2 Dec and it timed out).
+- Apply 31 + 34 + 35 in Supabase (sent as one migration «31_34_35_calendario_bautizos_brief» on 2 Dec; the approval prompt timed out twice). Until then the Consejo tabs, baptisms, Secretaría and class attendance don't work.
+- Gmail: create a Google app password and set GMAIL_USER / GMAIL_APP_PASSWORD on the `correo` function, then «Enviarme un correo de prueba». Set the usual meeting schedule (Esta semana → Horario habitual) and fill in Consejo emails.
 - Pair each Consejo spouse in Administración → Editar (`32_conyuge_pareja.sql` already applied 2 Dec; 3 spouses marked, none paired yet).
 - Decide: should a paired spouse also edit (mark attendance) in the IGHOs they cover? (now read-only)
-- Email setup (v21): create a Resend account, verify a domain, add secrets RESEND_API_KEY and CORREO_DE, deploy `correo.ts` as function `correo` (Verify JWT off), run `31_calendario_correo.sql`, then Agenda → «Enviarme un correo de prueba». Fill in emails (Administración → Correos) and the usual meeting schedule (Agenda → Horario habitual).
 - Test notifications on an iPhone (Safari → Agregar a pantalla de inicio first); check the first Saturday reminder (Supabase → Edge Functions → swift-action → Logs, Saturday 20:00)
 - Decide: should Consejo spouses see Reunión del Consejo? (now hidden)
 - Decide: add a privacy check to the census link (last 4 phone digits or birth year before showing someone's data)
