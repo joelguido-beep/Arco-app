@@ -3594,7 +3594,7 @@ async function pintarAsistencia() {
   const visitas = cobv.error ? [] : cobv.data || [], vinieron = new Set(visitas.filter((v) => v.vino).map((v) => v.persona_id));
   const lista = [...ig.miembros].sort((a, b) => ordenRol(a) - ordenRol(b) || a.nombres.localeCompare(b.nombres));
   const est = Object.fromEntries(lista.map((p) => [p.id, estadoAsis(p.id, ig.fecha)]));
-  const etiqueta = (v) => v.es_conyuge ? "Esposa/o" : v.tipo === "presidente" ? "Anciano presidente" : "Cobertura";
+  const etiqueta = (v) => v.es_conyuge ? "Esposa/o" : v.tipo === "presidente" ? "Anciano que preside" : "Cobertura";
   $("ig-body").innerHTML = igCab("Asistencia") + `
     <div class="panel">
       <label>Fecha de la reunión</label><input type="date" id="ig-fecha" value="${ig.fecha}">
@@ -4246,7 +4246,7 @@ async function panelVisitasConsejo(u) {
       <div id="adv-sel">${st.conyuge ? `<div class="li"><b>${esc(st.conyuge.nombre)}</b><button type="button" class="btn-sec mini" id="adv-quitar">Cambiar</button></div>`
         : `<input id="adv-q" placeholder="Buscar por nombre" autocomplete="off"><div id="adv-res"></div><div class="hint">Déjalo vacío si no es casado/a.</div>`}</div>
       <label class="check" style="margin:14px 0 0"><input type="checkbox" id="adv-sin" ${cur.sin_conyuge ? "checked" : ""}> <span><b>Su esposo/a no aparece en la asistencia</b><br><span class="muted">Si por ahora no asiste a los IGHO.</span></span></label>
-      <label class="check" style="margin:14px 0"><input type="checkbox" id="adv-todos" ${cur.todos_los_igho ? "checked" : ""}> <span><b>Aparece en la asistencia de todos los IGHO</b><br><span class="muted">Para el anciano presidente (y su esposa), que visita cualquier IGHO.</span></span></label>
+      <label class="check" style="margin:14px 0"><input type="checkbox" id="adv-todos" ${cur.todos_los_igho ? "checked" : ""}> <span><b>Aparece en la asistencia de todos los IGHO</b><br><span class="muted">Para el anciano que preside (y su esposa), que visita cualquier IGHO.</span></span></label>
       <button class="btn-primary" id="adv-ok">Guardar visitas</button><div class="ok" id="adv-msg"></div>`;
     $("adv-quitar")?.addEventListener("click", () => { cur.todos_los_igho = $("adv-todos").checked; cur.sin_conyuge = $("adv-sin").checked; st.conyuge = null; pinta(); $("adv-q").focus(); });
     let t;
