@@ -687,6 +687,7 @@
   .ig-nom small { display: block; font-size: 12px; font-weight: 400; opacity: .85; }
   .ig-txt { font-size: 12px; }
   .ig-mi .row-btns { flex-shrink: 0; }
+  .ig-mi .btn-sec.mini { padding: 8px 10px; white-space: nowrap; }
   select.ig-rol { width: auto; margin: 0; padding: 8px 10px; font-size: 14px; border-radius: 4px; background: var(--surface-2); }
   .ig-card { background: var(--sand); color: var(--ink-dark); border-radius: 4px; padding: 22px; margin-bottom: 12px; }
   .tarjeta-ig { display: block; width: 100%; aspect-ratio: 1050 / 600; background: var(--royal); box-shadow: 0 6px 20px rgba(17,17,68,.18); }
@@ -3869,10 +3870,10 @@ function pintarMiembros() {
     <div class="panel">
       <h4>Miembros (${ig.miembros.length})</h4>
       <div class="sts">${conteo.map(([t, n]) => `<span class="st">${t}: ${n}</span>`).join("")}</div>
-      <div class="hint">Toca un nombre para editar su ficha. Cambia el rol con el selector${ig.cubre ? ". Marca personas para moverlas a otro IGHO." : ""}</div>
+      <div class="hint">Toca <b>Editar</b> (o el nombre) para cambiar su ficha. Cambia el rol con el selector${ig.cubre ? ". Marca personas para moverlas a otro IGHO." : ""}</div>
       ${lista.map((p) => { const e = estadoAsis(p.id, hoy); return `<div class="li ig-mi"><div style="min-width:0">${ig.cubre ? `<input type="checkbox" class="ig-mk" data-mk="${p.id}" aria-label="Marcar"> ` : ""}<button class="link name-btn ${e ? "ig-" + e.c : ""}" data-editar="${p.id}">${esc(p.nombres)} ${esc(p.apellidos || "")}${cumpleIds.has(p.id) ? " 🎂" : ""}</button>
           <div>${telHtml(p.telefono)}${e ? ` <span class="ig-txt ig-${e.c}">· ${esc(e.txt)}</span>` : ""}</div></div>
-        <div class="row-btns"><select class="ig-rol solo-edit" data-rol="${p.id}" aria-label="Rol">${opciones(IG_ROLES, rolIgho(p))}</select><button class="x solo-edit" data-quitar="${p.id}" aria-label="Quitar del IGHO">×</button></div></div>`; }).join("") || `<div class="muted">Este IGHO no tiene miembros todavía.</div>`}
+        <div class="row-btns"><button class="btn-sec mini" data-editar="${p.id}" aria-label="Editar ficha">✏️ Editar</button><select class="ig-rol solo-edit" data-rol="${p.id}" aria-label="Rol">${opciones(IG_ROLES, rolIgho(p))}</select><button class="x solo-edit" data-quitar="${p.id}" aria-label="Quitar del IGHO">×</button></div></div>`; }).join("") || `<div class="muted">Este IGHO no tiene miembros todavía.</div>`}
       ${ig.cubre ? `<div class="ig-acc"><button class="btn-sec" id="ig-mover">Mover marcados a otro IGHO</button><button class="btn-primary" id="ig-mult" style="width:auto;margin:0;padding:12px 18px;font-size:15px">Multiplicar este IGHO</button></div>` : ""}
     </div>`;
   igConectarVolver();
