@@ -769,6 +769,17 @@
   .pf-head b { display: block; font-size: 19px; } .pf-head span { color: var(--ink-2); font-size: 14px; }
   .tj-acc { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
   .tj-acc label.btn-sec { cursor: pointer; }
+  /* ---------- Censo (reportes) ---------- */
+  .cr-presets { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 2px; }
+  .cr-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; margin-top: 4px; }
+  .cr-grid label { font-size: 13px; margin-bottom: 6px; } .cr-grid select, .cr-grid input { margin-bottom: 12px; padding: 12px 14px; font-size: 15px; }
+  @media (max-width: 420px) { .cr-grid { grid-template-columns: 1fr; } }
+  .cr-tag { margin-left: 6px; color: var(--warn, #F98513); }
+  .cr-col { display: flex; align-items: center; gap: 8px; } .cr-col select { margin-bottom: 10px; }
+  .cr-num { width: 26px; height: 26px; flex: none; border-radius: 50%; background: var(--orange); color: var(--ink-inv); display: grid; place-items: center; font-size: 13px; font-weight: 600; margin-bottom: 10px; }
+  .cr-guardado { display: inline-flex; align-items: center; gap: 4px; } .cr-guardado .x { width: 28px; height: 28px; font-size: 15px; }
+  .cr-sk-wrap { overflow-x: auto; color: var(--ink); margin: 0 -6px; } .cr-sk-wrap svg { display: block; }
+  #v-reportes .li .btn-sec.mini { flex: none; white-space: nowrap; padding: 8px 10px; }
   /* ================= Modo oscuro (Mi perfil → Apariencia) ================= */
   html[data-tema="oscuro"] {
     --bg: #111144; --surface: #1A1F57; --surface-2: #252B6B; --line: #2E3577;
@@ -979,6 +990,8 @@
     <img class="title-logo fc" data-logo="fc" alt=""><div class="page-title">Formación Cristiana</div><div class="hello-sub">Clases, eventos e inscritos</div><div id="fc-body"></div></section>
   <section id="v-difusion" class="hidden"><div class="top"><button class="back" data-go="home" aria-label="Volver"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button></div>
     <div class="page-title">Mensajes por WhatsApp</div><div class="hello-sub">Un mismo mensaje para una lista de personas</div><div id="df-body"></div></section>
+  <section id="v-reportes" class="hidden"><div class="top"><button class="back" data-go="home" aria-label="Volver"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button></div>
+    <div class="page-title">Censo</div><div class="hello-sub">Busca por categorías, diagramas de cobertura y fichas</div><div id="cr-body"></div></section>
   <section id="v-stand" class="hidden"><div class="top"><button class="back" data-go="home" aria-label="Volver"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button></div>
     <div class="page-title"><img class="title-logo ico c-green" data-logo="stand" alt="">Stand de información</div><div class="hello-sub">Anuncios de la semana e inscripciones</div><div id="st-body"></div></section>
 
@@ -1173,8 +1186,15 @@ const nombreCorto = (n, a) => `${(n || "").split(" ")[0]} ${(a || "").split(" ")
 
 // ---------- Datos de cada tarjeta del inicio ----------
 const ETIQUETA_HOME = { worship: "Arco<br>Worship", domingo: "Este<br>domingo", formacion: "Formación<br>Cristiana", stand: "Stand de<br>información",
-  consejo: "Reunión del<br>Consejo", tablero: "Tablero del<br>Consejo", difusion: "Mensajes por<br>WhatsApp", avisos: "Avisos y<br>notificaciones" };
+  consejo: "Reunión del<br>Consejo", tablero: "Tablero del<br>Consejo", difusion: "Mensajes por<br>WhatsApp", reportes: "Censo", avisos: "Avisos y<br>notificaciones" };
 const DATOS_HOME = {
+  async reportes() {
+    const ps = (await cargarCensoDatos()).personas;
+    return { num: ps.length, sub: "personas en la base", detail: lista([
+      { a: "No bautizados", b: ps.filter((p) => p.bautizado === false).length },
+      { a: "Sin IGHO", b: ps.filter((p) => !p.igho_id).length },
+      { a: "Sin ninguna clase", b: ps.filter((p) => !p.cursos.size).length }]) };
+  },
   async secretaria() {
     const [a, b] = semanaDe(new Date());
     const { data, error } = await sb.rpc("sec_bautizados", { p_desde: ymd(a), p_hasta: ymd(b) });
@@ -1328,7 +1348,7 @@ const SECCIONES = [
     ve: (r) => r.esAncianoOAdmin },
   { id: "tablero", titulo: "Tablero del Consejo", desc: "Para la computadora: gráficos, filtros, multiplicar IGHO e imprimir.", color: "c-orange", tag: "Computadora",
     ve: (r) => r.esAncianoOAdmin },
-  { id: "difusion", titulo: "Mensajes por WhatsApp", desc: "Un mismo mensaje por WhatsApp para una lista de personas.", color: "c-wa", tag: "WhatsApp",
+  { id: "reportes", titulo: "Censo", desc: "Busca personas por categoría, diagramas de cobertura y editar fichas.", color: "c-lilac", tag: "Censo",
     ve: (r) => r.roles.has("admin") },
   { id: "avisos", titulo: "Avisos", desc: "Envía una notificación a toda la iglesia o a un grupo.", color: "c-sky", tag: "Avisos",
     ve: (r) => r.esAncianoOAdmin },
@@ -1376,7 +1396,7 @@ document.addEventListener("click", (e) => {
 
 // ---------------- Navegación ----------------
 function show(view) {
-  for (const v of ["login", "home", "resumen", "soon", "anfitriones", "kidz", "padres", "domingo", "worship", "bienvenida", "igho", "clave", "admin", "tablero", "formacion", "stand", "difusion", "avisos", "censo", "finanzas", "perfil", "secretaria"]) $("v-" + v).classList.toggle("hidden", v !== view);
+  for (const v of ["login", "home", "resumen", "soon", "anfitriones", "kidz", "padres", "domingo", "worship", "bienvenida", "igho", "clave", "admin", "tablero", "formacion", "stand", "difusion", "reportes", "avisos", "censo", "finanzas", "perfil", "secretaria"]) $("v-" + v).classList.toggle("hidden", v !== view);
   marcarSoloVer(view);
   if (typeof INFORMES !== "undefined" && INFORMES && INFORMES[view]) botonInforme(view);
   if (ctx && !["login", "clave", "censo"].includes(view)) botonSugerencia(view);
@@ -1406,6 +1426,7 @@ function abrir(id) {
   if (id === "stand") { show("stand"); return abrirStand(); }
   if (id === "secretaria") { show("secretaria"); return abrirSecretaria(); }
   if (id === "difusion") { df.volver = null; return abrirDifusion(null); }
+  if (id === "reportes") { if (!ctx.roles.has("admin")) return show("home"); show("reportes"); return abrirCensoRep(); }
   if (id === "avisos") { show("avisos"); return abrirAvisos(); }
   if (id === "finanzas") { if (!(ctx.esAncianoOAdmin || ctx.roles.has("finanzas"))) return show("home"); show("finanzas"); return abrirFinanzas($("fz-body")); }
   const s = SECCIONES.find((x) => x.id === id);
@@ -4539,6 +4560,415 @@ async function editarMiembro(id) {
     $("em-save").disabled = false;
     if (r.error) { msg.classList.add("err"); msg.textContent = "No se pudo guardar: " + r.error.message; return; }
     cargarIgho();
+  });
+}
+
+// ===================================================================
+// CENSO (admin): buscar por categorías, diagramas Sankey de cobertura
+// y editar la ficha de cualquier persona. Datos: censo_datos() (37_censo_reportes.sql)
+// ===================================================================
+const cr = { tab: "buscar", d: null, volver: "buscar", q: "", agrupar: "",
+  f: {}, sk: { cols: ["anciano", "area", "lider"], conMin: true, usarFiltros: false, sel: null } };
+const CR_PALETA = ["#223382", "#F98513", "#9BACD8", "#5B6BB5", "#C9692A", "#7A8CC4", "#A89A8C", "#3B3F6B", "#FBB872", "#4A55A0", "#DAD1C8", "#111144"];
+const CR_TIEMPO = { menos_1: "Menos de 1 año", "1_2": "1 a 2 años", "3_5": "3 a 5 años", "6_mas": "6 años o más" };
+const CR_DOMINGO = { rios: "Arco Ríos", sur: "Arco Sur", lagos: "Arco Lagos", center: "Arco Center", ninguna: "Ninguna", otra: "Otra" };
+const CR_EDADES = ["0 a 11", "12 a 17", "18 a 25", "26 a 35", "36 a 50", "51 a 65", "66 o más", "Sin edad"];
+const crSin = (t) => /^(Sin |No |Ninguna|—)/.test(t);
+
+async function cargarCensoDatos(forzar) {
+  if (cr.d && !forzar) return cr.d;
+  const { data, error } = await sb.rpc("censo_datos");
+  if (error) throw new Error(error.message + (/censo_datos/.test(error.message) ? " (falta ejecutar 37_censo_reportes.sql)" : ""));
+  const igho = new Map((data.igho || []).map((g) => [g.id, g]));
+  const mins = new Map((data.ministerios || []).map((m) => [m.codigo, m]));
+  const ancIgho = new Map(), ancMin = new Map();
+  for (const c of data.cobertura || []) {
+    const [mapa, k] = c.igho_id ? [ancIgho, c.igho_id] : c.ministerio ? [ancMin, c.ministerio] : [null];
+    if (!mapa) continue;
+    if (!mapa.has(k)) mapa.set(k, []);
+    if (!mapa.get(k).includes(c.nombre)) mapa.get(k).push(c.nombre);
+  }
+  const anio = new Date().getFullYear();
+  const personas = (data.personas || []).map((p) => {
+    const g = p.igho_id ? igho.get(p.igho_id) : null;
+    const minCods = [...new Set((p.ministerios || []).map((x) => x.m))].filter((m) => m !== "apoyo_igho");
+    const edad = p.fecha_nacimiento ? edadDe(p.fecha_nacimiento) : p.anio ? anio - p.anio : null;
+    return { ...p, nombre: `${p.nombres} ${p.apellidos || ""}`.trim(), g, ighoNombre: g?.nombre || "Sin IGHO",
+      ancianos: g ? ancIgho.get(g.id) || [] : [], minCods, minNombres: minCods.map((m) => mins.get(m)?.nombre || m),
+      cursos: new Set(p.cursos || []), edad };
+  });
+  return (cr.d = { personas, igho: data.igho || [], mins, ancIgho, ancMin, cursos: data.cursos || [],
+    ancianos: [...new Set((data.cobertura || []).map((c) => c.nombre))].sort((a, b) => a.localeCompare(b)) });
+}
+
+// ---------- Categorías (para filtros, agrupar y las columnas del Sankey) ----------
+const grupoEdad = (e) => e == null ? "Sin edad" : e < 12 ? "0 a 11" : e < 18 ? "12 a 17" : e < 26 ? "18 a 25" : e < 36 ? "26 a 35" : e < 51 ? "36 a 50" : e < 66 ? "51 a 65" : "66 o más";
+function crDims() {
+  const d = cr.d, base = [
+    ["anciano", "Consejo (cobertura)", (u) => u.anciano],
+    ["area", "IGHO o ministerio", (u) => u.area],
+    ["igho", "IGHO", (u) => u.p.ighoNombre],
+    ["lider", "Líder (del IGHO o ministerio)", (u) => u.lider],
+    ["ministerio", "Ministerio donde sirve", (u) => u.tipo === "min" ? u.area : u.p.minNombres.length ? u.p.minNombres.join(" + ") : "No sirve en un ministerio"],
+    ["bautizado", "Bautizado", (u) => u.p.bautizado ? "Bautizados" : u.p.bautizado === false ? "No bautizados" : "Sin dato de bautismo", ["Bautizados", "No bautizados", "Sin dato de bautismo"]],
+    ["sexo", "Sexo", (u) => u.p.sexo === "masculino" ? "Hombres" : u.p.sexo === "femenino" ? "Mujeres" : "Sin dato de sexo", ["Hombres", "Mujeres", "Sin dato de sexo"]],
+    ["civil", "Estado civil", (u) => (CIVIL.find(([v]) => v === u.p.estado_civil)?.[1]) || "Sin estado civil"],
+    ["edad", "Edad", (u) => grupoEdad(u.p.edad), CR_EDADES],
+    ["tiempo", "Tiempo en Arco", (u) => CR_TIEMPO[u.p.tiempo] || "Sin dato de tiempo", [...Object.values(CR_TIEMPO), "Sin dato de tiempo"]],
+    ["rol", "Rol en el IGHO", (u) => !u.p.igho_id ? "Sin IGHO" : (IG_ROLES.find(([v]) => v === (u.p.igho_rol || "asistente"))?.[1] || "Asistente"), [...IG_ROLES.map(([, t]) => t), "Sin IGHO"]],
+    ["clases", "Clases tomadas", (u) => { const n = u.p.cursos.size; return n === 0 ? "Ninguna clase" : n === 1 ? "1 clase" : n === 2 ? "2 clases" : "3 clases o más"; }, ["Ninguna clase", "1 clase", "2 clases", "3 clases o más"]],
+    ["domingo", "Iglesia el domingo", (u) => CR_DOMINGO[u.p.iglesia_domingo] || "Sin dato de iglesia"],
+    ["cuenta", "Acceso a la app", (u) => u.p.tiene_cuenta ? "Con acceso a la app" : "Sin acceso a la app", ["Con acceso a la app", "Sin acceso a la app"]],
+  ];
+  for (const c of d.cursos) base.push(["c:" + c.codigo, c.nombre, (u) => u.p.cursos.has(c.codigo) ? `${c.nombre}: sí` : `${c.nombre}: no`, [`${c.nombre}: sí`, `${c.nombre}: no`]]);
+  return base.map(([k, t, v, orden]) => ({ k, t, v, orden }));
+}
+// Cada persona es una «unidad»; con ministerios, cada ministerio donde sirve cuenta aparte.
+function crUnidades(personas, conMin) {
+  const d = cr.d, out = [];
+  for (const p of personas) {
+    const us = [];
+    if (p.g) us.push({ p, tipo: "igho", area: "IGHO " + p.g.nombre, lider: p.g.lider || "IGHO sin líder", anciano: p.ancianos.join(" y ") || "Sin cobertura" });
+    if (conMin) for (const m of p.minCods) {
+      const mm = d.mins.get(m);
+      us.push({ p, tipo: "min", area: mm?.nombre || m, lider: (mm?.lideres || []).join(" y ") || "Ministerio sin líder", anciano: (d.ancMin.get(m) || []).join(" y ") || "Sin cobertura" });
+    }
+    if (!us.length) us.push({ p, tipo: "none", area: "Sin IGHO", lider: "Sin líder", anciano: "Sin cobertura" });
+    out.push(...us);
+  }
+  return out;
+}
+
+// ---------- Filtros ----------
+const CR_FILTROS_VACIOS = { bautizado: "", igho: "", anciano: "", rol: "", sexo: "", civil: "", edadMin: "", edadMax: "", curso: "", min: "", tiempo: "", falta: "", cuenta: "" };
+function crPasa(p, f = cr.f, q = cr.q) {
+  if (q) { const t = unaccent(q); if (!unaccent(`${p.nombre} ${p.telefono || ""}`).includes(t)) return false; }
+  if (f.bautizado && (f.bautizado === "si" ? p.bautizado !== true : f.bautizado === "no" ? p.bautizado !== false : p.bautizado != null)) return false;
+  if (f.igho && (f.igho === "_none" ? !!p.igho_id : p.igho_id !== f.igho)) return false;
+  if (f.anciano && (f.anciano === "_none" ? p.ancianos.length > 0 : !p.ancianos.includes(f.anciano) && !p.minCods.some((m) => (cr.d.ancMin.get(m) || []).includes(f.anciano)))) return false;
+  if (f.rol && (!p.igho_id || (p.igho_rol || "asistente") !== f.rol)) return false;
+  if (f.sexo && (f.sexo === "_none" ? !!p.sexo : p.sexo !== f.sexo)) return false;
+  if (f.civil && (f.civil === "_none" ? !!p.estado_civil : p.estado_civil !== f.civil)) return false;
+  if (f.edadMin !== "" && (p.edad == null || p.edad < +f.edadMin)) return false;
+  if (f.edadMax !== "" && (p.edad == null || p.edad > +f.edadMax)) return false;
+  if (f.curso) {
+    const [modo, c] = f.curso.split(":");
+    if (modo === "ninguno" && p.cursos.size) return false;
+    if (modo === "alguno" && !p.cursos.size) return false;
+    if (modo === "si" && !p.cursos.has(c)) return false;
+    if (modo === "no" && p.cursos.has(c)) return false;
+  }
+  if (f.min && (f.min === "_none" ? p.minCods.length > 0 : f.min === "_any" ? !p.minCods.length : !p.minCods.includes(f.min))) return false;
+  if (f.tiempo && (f.tiempo === "_none" ? !!p.tiempo : p.tiempo !== f.tiempo)) return false;
+  if (f.cuenta && (f.cuenta === "si") !== !!p.tiene_cuenta) return false;
+  if (f.falta) {
+    const falta = { telefono: !p.telefono, cumple: !p.fecha_nacimiento, email: !p.email, bautizo: p.bautizado == null, igho: !p.igho_id, sexo: !p.sexo }[f.falta];
+    if (!falta) return false;
+  }
+  return true;
+}
+const crHayFiltros = () => !!cr.q || Object.values(cr.f).some((v) => v !== "");
+function crDescribir() {
+  const f = cr.f, d = cr.d, out = [];
+  const t = (sel, v) => $(sel)?.querySelector(`option[value="${CSS.escape(v)}"]`)?.textContent;
+  for (const [k, id] of [["bautizado", "cf-bautizado"], ["igho", "cf-igho"], ["anciano", "cf-anciano"], ["rol", "cf-rol"], ["sexo", "cf-sexo"], ["civil", "cf-civil"], ["curso", "cf-curso"], ["min", "cf-min"], ["tiempo", "cf-tiempo"], ["falta", "cf-falta"], ["cuenta", "cf-cuenta"]])
+    if (f[k]) out.push(t("#" + id, f[k]) || f[k]);
+  if (f.edadMin !== "" || f.edadMax !== "") out.push(`Edad ${f.edadMin || 0}${f.edadMax !== "" ? "–" + f.edadMax : "+"}`);
+  if (cr.q) out.push(`«${cr.q}»`);
+  return out.join(" · ") || "Todas las personas";
+}
+
+// ---------- Página ----------
+async function abrirCensoRep(tab) {
+  if (tab) cr.tab = tab;
+  if (!Object.keys(cr.f).length) cr.f = { ...CR_FILTROS_VACIOS };
+  const body = $("cr-body");
+  body.innerHTML = `<div class="tabs" id="cr-tabs">${[["buscar", "Buscar"], ["sankey", "Diagramas"], ["personas", "Personas"]].map(([k, t]) => `<button data-crt="${k}" class="${k === cr.tab ? "on" : ""}">${t}</button>`).join("")}</div><div id="cr-main"><div class="loading">Cargando…</div></div>`;
+  body.querySelectorAll("[data-crt]").forEach((b) => b.addEventListener("click", () => abrirCensoRep(b.dataset.crt)));
+  try { await cargarCensoDatos(); }
+  catch (e) { $("cr-main").innerHTML = `<div class="soon">${esc(e.message)}</div>`; return; }
+  ({ buscar: crBuscar, sankey: crSankey, personas: crPersonas })[cr.tab]();
+}
+
+function crFila(p, extra = "") {
+  const b = p.bautizado ? "" : p.bautizado === false ? ` <span class="st cr-tag">No bautizado</span>` : "";
+  return `<div class="li"><div style="min-width:0"><button class="link name-btn" data-cred="${p.id}">${esc(p.nombre)}</button>${b}
+    <div class="muted">${esc(p.ighoNombre)}${p.minNombres.length ? " · " + esc(p.minNombres.join(", ")) : ""}${extra}</div><div>${telHtml(p.telefono)}</div></div>
+    <button class="btn-sec mini" data-cred="${p.id}">✏️ Editar</button></div>`;
+}
+function crConectarFilas(cont, volver) {
+  cont.querySelectorAll("[data-cred]").forEach((b) => b.addEventListener("click", () => { cr.volver = volver; crEditar(b.dataset.cred); }));
+}
+
+// ---------- Pestaña Buscar ----------
+function crBuscar() {
+  const d = cr.d, f = cr.f, m = $("cr-main");
+  const sel = (id, k, ops) => `<select id="${id}" data-cf="${k}">${opciones(ops, f[k])}</select>`;
+  const cursosOps = [["", "Cualquiera"], ["ninguno:", "No ha tomado ninguna"], ["alguno:", "Ha tomado alguna"],
+    ...d.cursos.flatMap((c) => [["si:" + c.codigo, `Tomó ${c.nombre}`], ["no:" + c.codigo, `No ha tomado ${c.nombre}`]])];
+  m.innerHTML = `
+    <div class="cr-presets">${[["nobaut", "💧 No bautizados"], ["sinigho", "🏠 Sin IGHO"], ["sinclase", "📘 Sin ninguna clase"], ["sinmin", "🙌 No sirven en un ministerio"], ["sintel", "📵 Sin teléfono"], ["sincumple", "🎂 Sin cumpleaños"], ["limpiar", "✕ Limpiar"]]
+      .map(([k, t]) => `<button class="btn-sec mini" data-pre="${k}">${t}</button>`).join("")}</div>
+    <div class="panel">
+      <input id="cf-q" placeholder="Buscar por nombre o teléfono" value="${esc(cr.q)}" autocomplete="off">
+      <div class="cr-grid">
+        <div><label>Bautizado</label>${sel("cf-bautizado", "bautizado", [["", "Todos"], ["si", "Bautizados"], ["no", "No bautizados"], ["_none", "Sin dato"]])}</div>
+        <div><label>Cobertura del Consejo</label>${sel("cf-anciano", "anciano", [["", "Todos"], ...d.ancianos.map((a) => [a, a]), ["_none", "Sin cobertura"]])}</div>
+        <div><label>IGHO</label>${sel("cf-igho", "igho", [["", "Todos"], ...d.igho.map((g) => [g.id, g.nombre]), ["_none", "Sin IGHO"]])}</div>
+        <div><label>Rol en el IGHO</label>${sel("cf-rol", "rol", [["", "Todos"], ...IG_ROLES])}</div>
+        <div><label>Ministerio</label>${sel("cf-min", "min", [["", "Todos"], ...[...d.mins.values()].filter((x) => x.codigo !== "apoyo_igho").map((x) => [x.codigo, "Sirve en " + x.nombre]), ["_any", "Sirve en alguno"], ["_none", "No sirve en ninguno"]])}</div>
+        <div><label>Clases de Formación</label>${sel("cf-curso", "curso", cursosOps)}</div>
+        <div><label>Sexo</label>${sel("cf-sexo", "sexo", [["", "Todos"], ["masculino", "Hombres"], ["femenino", "Mujeres"], ["_none", "Sin dato"]])}</div>
+        <div><label>Estado civil</label>${sel("cf-civil", "civil", [["", "Todos"], ...CIVIL.filter(([v]) => v), ["_none", "Sin dato"]])}</div>
+        <div><label>Tiempo en Arco</label>${sel("cf-tiempo", "tiempo", [["", "Todos"], ...Object.entries(CR_TIEMPO), ["_none", "Sin dato"]])}</div>
+        <div><label>Acceso a la app</label>${sel("cf-cuenta", "cuenta", [["", "Todos"], ["si", "Con acceso"], ["no", "Sin acceso"]])}</div>
+        <div><label>Edad</label><div class="two"><input id="cf-emin" type="number" inputmode="numeric" min="0" max="120" placeholder="Desde" value="${esc(f.edadMin)}"><input id="cf-emax" type="number" inputmode="numeric" min="0" max="120" placeholder="Hasta" value="${esc(f.edadMax)}"></div></div>
+        <div><label>Le falta</label>${sel("cf-falta", "falta", [["", "—"], ["telefono", "Teléfono"], ["cumple", "Fecha de cumpleaños"], ["email", "Correo"], ["bautizo", "Dato de bautismo"], ["sexo", "Sexo"], ["igho", "IGHO"]])}</div>
+      </div>
+    </div>
+    <div id="cr-res"></div>`;
+  m.querySelectorAll("[data-cf]").forEach((s) => s.addEventListener("change", () => { f[s.dataset.cf] = s.value; crResultados(); }));
+  $("cf-emin").addEventListener("input", () => { f.edadMin = $("cf-emin").value; crResultados(); });
+  $("cf-emax").addEventListener("input", () => { f.edadMax = $("cf-emax").value; crResultados(); });
+  $("cf-q").addEventListener("input", () => { cr.q = $("cf-q").value.trim(); crResultados(); });
+  m.querySelectorAll("[data-pre]").forEach((b) => b.addEventListener("click", () => {
+    cr.f = { ...CR_FILTROS_VACIOS }; cr.q = "";
+    const k = b.dataset.pre;
+    if (k === "nobaut") cr.f.bautizado = "no"; if (k === "sinigho") cr.f.igho = "_none"; if (k === "sinclase") cr.f.curso = "ninguno:";
+    if (k === "sinmin") cr.f.min = "_none"; if (k === "sintel") cr.f.falta = "telefono"; if (k === "sincumple") cr.f.falta = "cumple";
+    crBuscar();
+  }));
+  crResultados();
+}
+function crResultados() {
+  const res = $("cr-res"); if (!res) return;
+  const lista = cr.d.personas.filter((p) => crPasa(p));
+  const dims = crDims(), ag = dims.find((x) => x.k === cr.agrupar);
+  let grupos = "";
+  if (ag) {
+    const cnt = new Map();
+    for (const u of crUnidades(lista, ag.k === "area" || ag.k === "lider" || ag.k === "ministerio")) { const v = ag.v(u); cnt.set(v, (cnt.get(v) || 0) + 1); }
+    const items = crOrdenar([...cnt.keys()], ag, cnt).map((v) => ({ nombre: v, n: cnt.get(v) }));
+    grupos = `<div style="margin-top:12px">${barras(items, lista.length)}</div>`;
+  }
+  res.innerHTML = `<div class="panel">
+      <div class="kclase-h"><h4 style="margin:0">${lista.length} ${lista.length === 1 ? "persona" : "personas"}</h4><span class="muted">de ${cr.d.personas.length}</span></div>
+      <div class="hint" style="margin:6px 0 10px">${esc(crDescribir())}</div>
+      <label>Agrupar por</label><select id="cr-ag">${opciones([["", "— No agrupar —"], ...dims.filter((x) => x.k !== "area").map((x) => [x.k, x.t])], cr.agrupar)}</select>
+      ${grupos}
+      <div class="row-btns" style="flex-wrap:wrap;margin:12px 0 4px"><button class="btn-sec mini" id="cr-copiar">Copiar la lista</button><button class="btn-sec mini" id="cr-tels">Copiar teléfonos</button><button class="btn-sec mini" id="cr-imp">Imprimir / PDF</button><button class="btn-sec mini" id="cr-sk">Ver en diagrama</button></div>
+    </div>
+    <div class="panel">${lista.map((p) => crFila(p)).join("") || '<div class="muted">Nadie cumple con estos filtros.</div>'}</div>`;
+  $("cr-ag").addEventListener("change", () => { cr.agrupar = $("cr-ag").value; crResultados(); });
+  crConectarFilas(res, "buscar");
+  const texto = () => lista.map((p, i) => `${i + 1}. ${p.nombre} · ${p.ighoNombre}${p.telefono ? " · " + p.telefono : ""}`).join("\n");
+  $("cr-copiar").addEventListener("click", async () => { const t = `${crDescribir()} (${lista.length})\n\n${texto()}`; try { await navigator.clipboard.writeText(t); toast("✓ Lista copiada"); } catch (_) { prompt("Copia la lista:", t); } });
+  $("cr-tels").addEventListener("click", async () => { const t = [...new Set(lista.map((p) => p.telefono).filter(Boolean))].join("\n"); try { await navigator.clipboard.writeText(t); toast(`✓ ${t ? t.split("\n").length : 0} teléfonos copiados`); } catch (_) { prompt("Copia los teléfonos:", t); } });
+  $("cr-imp").addEventListener("click", () => crImprimir(`Censo · ${crDescribir()}`, `${lista.length} personas`,
+    `<table><thead><tr><th>#</th><th>Nombre</th><th>IGHO</th><th>Teléfono</th><th>Bautizado</th><th>Clases</th></tr></thead><tbody>${lista.map((p, i) => `<tr><td>${i + 1}</td><td>${esc(p.nombre)}</td><td>${esc(p.ighoNombre)}</td><td>${esc(p.telefono || "")}</td><td>${p.bautizado ? "Sí" : p.bautizado === false ? "No" : "—"}</td><td>${p.cursos.size}</td></tr>`).join("")}</tbody></table>`));
+  $("cr-sk").addEventListener("click", () => { cr.sk.usarFiltros = true; abrirCensoRep("sankey"); });
+}
+function crImprimir(titulo, sub, html) {
+  const w = window.open("", "_blank"); if (!w) return alert("Permite las ventanas emergentes para imprimir.");
+  w.document.write(`<!doctype html><meta charset="utf-8"><title>${esc(titulo)}</title><style>body{font-family:Outfit,Arial,sans-serif;color:#111144;margin:28px}h1{font-size:20px;margin:0 0 4px}p{color:#555;margin:0 0 16px}table{border-collapse:collapse;width:100%;font-size:13px}td,th{border-bottom:1px solid #DAD1C8;padding:7px 6px;text-align:left}th{font-size:11px;color:#555}svg{max-width:100%;height:auto;color:#111144}@page{size:landscape;margin:10mm}</style>
+    <h1>${esc(titulo)}</h1><p>${esc(sub)} · Arco Ríos · ${esc(fmtTitulo(ymd(new Date())))}</p>${html}`);
+  w.document.close(); setTimeout(() => w.print(), 300);
+}
+function crOrdenar(vals, dim, cnt) {
+  if (dim.orden) return [...vals].sort((a, b) => (dim.orden.indexOf(a) + 1 || 99) - (dim.orden.indexOf(b) + 1 || 99));
+  return [...vals].sort((a, b) => (crSin(a) - crSin(b)) || (cnt.get(b) - cnt.get(a)) || a.localeCompare(b));
+}
+
+// ---------- Pestaña Diagramas (Sankey) ----------
+const CR_PRESETS = [
+  ["Cobertura: Consejo → IGHO / ministerio → líder", ["anciano", "area", "lider"], true],
+  ["Bautizados por cobertura", ["anciano", "bautizado"], false],
+  ["Bautizados por cobertura e IGHO", ["anciano", "igho", "bautizado"], false],
+  ["Clases por cobertura", ["anciano", "clases"], false],
+  ["Edad y bautismo", ["edad", "bautizado"], false],
+];
+const crGuardados = () => { try { return JSON.parse(localStorage.getItem("arco-sankeys") || "[]"); } catch (_) { return []; } };
+const crGuardar = (xs) => { try { localStorage.setItem("arco-sankeys", JSON.stringify(xs)); } catch (_) {} };
+
+function crSankey() {
+  const d = cr.d, sk = cr.sk, m = $("cr-main"), dims = crDims();
+  sk.cols = sk.cols.filter((k) => dims.some((x) => x.k === k));
+  if (sk.cols.length < 2) sk.cols = ["anciano", "bautizado"];
+  const filtrado = crHayFiltros();
+  const guardados = crGuardados();
+  m.innerHTML = `
+    <div class="panel"><h4>Diagramas listos</h4>
+      <div class="cr-presets">${CR_PRESETS.map(([t], i) => `<button class="btn-sec mini" data-skp="${i}">${esc(t)}</button>`).join("")}</div>
+      ${guardados.length ? `<h4 style="margin-top:14px">Mis diagramas</h4><div class="cr-presets">${guardados.map((g, i) => `<span class="cr-guardado"><button class="btn-sec mini" data-skg="${i}">${esc(g.nombre)}</button><button class="x" data-skx="${i}" aria-label="Borrar">×</button></span>`).join("")}</div>` : ""}
+    </div>
+    <div class="panel"><h4>Columnas (de izquierda a derecha)</h4>
+      <div class="hint">Elige qué categoría va en cada columna. El grosor de cada banda es el número de personas.</div>
+      ${sk.cols.map((k, i) => `<div class="cr-col"><span class="cr-num">${i + 1}</span><select data-skc="${i}">${opciones(dims.map((x) => [x.k, x.t]), k)}</select>${sk.cols.length > 2 ? `<button class="x" data-skq="${i}" aria-label="Quitar columna">×</button>` : ""}</div>`).join("")}
+      ${sk.cols.length < 5 ? `<button class="btn-sec mini" id="sk-add">+ Agregar columna</button>` : ""}
+      <label class="check" style="margin-top:14px"><input type="checkbox" id="sk-min" ${sk.conMin ? "checked" : ""}> Contar también a quienes sirven en ministerios (cada ministerio aparece aparte, con su líder y quien lo cubre)</label>
+      ${filtrado ? `<label class="check" style="margin-top:10px"><input type="checkbox" id="sk-fil" ${sk.usarFiltros ? "checked" : ""}> Solo las personas de mi búsqueda: ${esc(crDescribir())}</label>` : ""}
+      <div class="row-btns" style="flex-wrap:wrap;margin-top:14px"><button class="btn-sec mini" id="sk-save">Guardar este diagrama</button><button class="btn-sec mini" id="sk-imp">Imprimir / PDF</button></div>
+    </div>
+    <div class="panel cr-sk-panel"><div id="sk-titulo" class="hint" style="margin-bottom:8px"></div><div class="cr-sk-wrap" id="sk-chart"></div>
+      <div class="hint" style="margin-top:8px">Toca un bloque para ver quiénes son.</div></div>
+    <div id="sk-sel"></div>`;
+  m.querySelectorAll("[data-skp]").forEach((b) => b.addEventListener("click", () => { const [, cols, conMin] = CR_PRESETS[+b.dataset.skp]; sk.cols = [...cols]; sk.conMin = conMin; sk.sel = null; crSankey(); }));
+  m.querySelectorAll("[data-skg]").forEach((b) => b.addEventListener("click", () => { const g = guardados[+b.dataset.skg]; sk.cols = [...g.cols]; sk.conMin = !!g.conMin; sk.sel = null; crSankey(); }));
+  m.querySelectorAll("[data-skx]").forEach((b) => b.addEventListener("click", () => { const g = guardados[+b.dataset.skx]; if (!confirm(`¿Borrar «${g.nombre}»?`)) return; guardados.splice(+b.dataset.skx, 1); crGuardar(guardados); crSankey(); }));
+  m.querySelectorAll("[data-skc]").forEach((s) => s.addEventListener("change", () => { sk.cols[+s.dataset.skc] = s.value; sk.sel = null; crSankey(); }));
+  m.querySelectorAll("[data-skq]").forEach((b) => b.addEventListener("click", () => { sk.cols.splice(+b.dataset.skq, 1); sk.sel = null; crSankey(); }));
+  $("sk-add")?.addEventListener("click", () => { sk.cols.push(dims.find((x) => !sk.cols.includes(x.k))?.k || "bautizado"); crSankey(); });
+  $("sk-min").addEventListener("change", () => { sk.conMin = $("sk-min").checked; sk.sel = null; crSankey(); });
+  $("sk-fil")?.addEventListener("change", () => { sk.usarFiltros = $("sk-fil").checked; sk.sel = null; crSankey(); });
+  $("sk-save").addEventListener("click", () => {
+    const nombre = prompt("Nombre del diagrama:", sk.cols.map((k) => dims.find((x) => x.k === k)?.t).join(" → ")); if (!nombre) return;
+    guardados.push({ nombre: nombre.trim(), cols: [...sk.cols], conMin: sk.conMin }); crGuardar(guardados); crSankey(); toast("✓ Diagrama guardado en este dispositivo");
+  });
+  const titulo = sk.cols.map((k) => dims.find((x) => x.k === k)?.t).join(" → ");
+  const personas = d.personas.filter((p) => !(filtrado && sk.usarFiltros) || crPasa(p));
+  const unidades = crUnidades(personas, sk.conMin);
+  const n = new Set(unidades.map((u) => u.p.id)).size;
+  $("sk-titulo").textContent = `${titulo} · ${n} personas${unidades.length > n ? ` (${unidades.length} contando cada IGHO y ministerio aparte)` : ""}${filtrado && sk.usarFiltros ? " · " + crDescribir() : ""}`;
+  const svg = crDibujarSankey($("sk-chart"), unidades, sk.cols.map((k) => dims.find((x) => x.k === k)));
+  $("sk-imp").addEventListener("click", () => crImprimir("Censo · " + titulo, $("sk-titulo").textContent, svg ? svg.outerHTML : ""));
+  if (sk.sel) crSankeySel(unidades, dims);
+}
+
+function crDibujarSankey(cont, unidades, cols) {
+  if (!unidades.length) { cont.innerHTML = '<div class="muted">No hay personas para dibujar.</div>'; return null; }
+  const nc = cols.length;
+  // Nodos por columna
+  const nodos = cols.map((dim) => {
+    const cnt = new Map(); for (const u of unidades) { const v = dim.v(u); cnt.set(v, (cnt.get(v) || 0) + 1); }
+    return crOrdenar([...cnt.keys()], dim, cnt).map((v) => ({ v, n: cnt.get(v) }));
+  });
+  const raiz = nodos[0].map((x) => x.v), colorDe = (v) => CR_PALETA[raiz.indexOf(v) % CR_PALETA.length];
+  const maxN = Math.max(...nodos.map((c) => c.length));
+  const W = Math.max(cont.clientWidth || 340, nc * 190), H = Math.max(360, maxN * 30 + 20), gap = maxN > 20 ? 6 : 10, nodeW = 12;
+  const k = Math.min(...nodos.map((c) => (H - gap * (c.length - 1)) / unidades.length));
+  const xs = cols.map((_, i) => Math.round(i * (W - nodeW) / (nc - 1)));
+  nodos.forEach((c, i) => { let y = 0; c.forEach((x) => { x.y = y; x.h = Math.max(2, x.n * k); x.x = xs[i]; y += x.h + gap; }); const sobra = H - (y - gap); if (sobra > 0) c.forEach((x) => (x.y += sobra / 2)); });
+  const idx = nodos.map((c) => new Map(c.map((x, j) => [x.v, j])));
+  // Bandas entre columnas consecutivas (agrupadas también por la columna 1 para colorear cada red)
+  let paths = "";
+  for (let i = 0; i < nc - 1; i++) {
+    const agg = new Map();
+    for (const u of unidades) {
+      const r = cols[0].v(u), a = cols[i].v(u), b = cols[i + 1].v(u), key = `${r}\u0000${a}\u0000${b}`;
+      if (!agg.has(key)) agg.set(key, { r, a, b, n: 0 }); agg.get(key).n++;
+    }
+    const ls = [...agg.values()];
+    const sa = new Map(nodos[i].map((x) => [x.v, x.y])), sb2 = new Map(nodos[i + 1].map((x) => [x.v, x.y]));
+    const ri = (r) => raiz.indexOf(r);
+    ls.sort((p, q) => idx[i].get(p.a) - idx[i].get(q.a) || idx[i + 1].get(p.b) - idx[i + 1].get(q.b) || ri(p.r) - ri(q.r)).forEach((l) => { l.y0 = sa.get(l.a); sa.set(l.a, l.y0 + l.n * k); });
+    ls.sort((p, q) => idx[i + 1].get(p.b) - idx[i + 1].get(q.b) || idx[i].get(p.a) - idx[i].get(q.a) || ri(p.r) - ri(q.r)).forEach((l) => { l.y1 = sb2.get(l.b); sb2.set(l.b, l.y1 + l.n * k); });
+    const x0 = xs[i] + nodeW, x1 = xs[i + 1], xm = (x0 + x1) / 2;
+    for (const l of ls) {
+      const h = l.n * k;
+      paths += `<path d="M${x0},${l.y0}C${xm},${l.y0} ${xm},${l.y1} ${x1},${l.y1}L${x1},${l.y1 + h}C${xm},${l.y1 + h} ${xm},${l.y0 + h} ${x0},${l.y0 + h}Z" fill="${colorDe(l.r)}" fill-opacity=".38"><title>${esc(l.a)} → ${esc(l.b)}: ${l.n}</title></path>`;
+    }
+  }
+  let rects = "", textos = "";
+  nodos.forEach((c, i) => c.forEach((x) => {
+    const on = cr.sk.sel && cr.sk.sel.col === i && cr.sk.sel.v === x.v;
+    rects += `<rect x="${x.x}" y="${x.y}" width="${nodeW}" height="${x.h}" fill="${i === 0 ? colorDe(x.v) : "#7F87B5"}" ${on ? 'stroke="#F98513" stroke-width="3"' : ""} data-skn="${i}" data-v="${esc(x.v)}" style="cursor:pointer"><title>${esc(x.v)}: ${x.n}</title></rect>`;
+    const ult = i === nc - 1, tx = ult ? x.x - 6 : x.x + nodeW + 6, ty = x.y + x.h / 2;
+    const nombre = x.v.length > 30 ? x.v.slice(0, 29) + "…" : x.v;
+    textos += `<text x="${tx}" y="${ty}" dy=".35em" text-anchor="${ult ? "end" : "start"}" font-size="12" fill="currentColor" data-skn="${i}" data-v="${esc(x.v)}" style="cursor:pointer;paint-order:stroke;stroke:var(--surface, #fff);stroke-width:3px;stroke-linejoin:round"${on ? ' font-weight="700"' : ""}>${esc(nombre)} · <tspan font-weight="700">${x.n}</tspan></text>`;
+  }));
+  const cab = cols.map((dim, i) => `<text x="${i === nc - 1 ? xs[i] + nodeW : xs[i]}" y="-12" font-size="12" font-weight="600" text-anchor="${i === nc - 1 ? "end" : "start"}" fill="currentColor" opacity=".7">${esc(dim.t)}</text>`).join("");
+  cont.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -28 ${W} ${H + 36}" width="${W}" height="${H + 36}" font-family="Outfit, Arial, sans-serif">${cab}<g>${paths}</g><g>${rects}</g><g>${textos}</g></svg>`;
+  cont.querySelectorAll("[data-skn]").forEach((el) => el.addEventListener("click", () => {
+    cr.sk.sel = { col: +el.dataset.skn, v: el.dataset.v }; crSankey();
+    setTimeout(() => $("sk-sel")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+  }));
+  return cont.querySelector("svg");
+}
+function crSankeySel(unidades, dims) {
+  const { col, v } = cr.sk.sel, dim = dims.find((x) => x.k === cr.sk.cols[col]); if (!dim) return;
+  const vistos = new Set(), ps = [];
+  for (const u of unidades) if (dim.v(u) === v && !vistos.has(u.p.id)) { vistos.add(u.p.id); ps.push(u.p); }
+  ps.sort((a, b) => a.nombre.localeCompare(b.nombre));
+  $("sk-sel").innerHTML = `<div class="panel"><div class="kclase-h"><h4 style="margin:0">${esc(dim.t)}: ${esc(v)}</h4><span class="st">${ps.length}</span></div>
+    <div class="row-btns" style="margin:10px 0"><button class="btn-sec mini" id="sk-copiar">Copiar la lista</button><button class="link" id="sk-cerrar">Cerrar</button></div>
+    ${ps.map((p) => crFila(p)).join("")}</div>`;
+  crConectarFilas($("sk-sel"), "sankey");
+  $("sk-cerrar").addEventListener("click", () => { cr.sk.sel = null; crSankey(); });
+  $("sk-copiar").addEventListener("click", async () => { const t = `${dim.t}: ${v} (${ps.length})\n\n` + ps.map((p, i) => `${i + 1}. ${p.nombre} · ${p.ighoNombre}${p.telefono ? " · " + p.telefono : ""}`).join("\n"); try { await navigator.clipboard.writeText(t); toast("✓ Lista copiada"); } catch (_) { prompt("Copia la lista:", t); } });
+}
+
+// ---------- Pestaña Personas: buscar y editar fichas ----------
+function crPersonas() {
+  const m = $("cr-main");
+  m.innerHTML = `<div class="panel"><input id="cp-q" placeholder="Buscar por nombre o teléfono" value="${esc(cr.qp || "")}" autocomplete="off">
+    <div class="hint" style="margin:0">Toca <b>Editar</b> para cambiar los datos de una persona.</div></div><div class="panel" id="cp-lista"></div>`;
+  const pintar = () => {
+    const q = cr.qp || "", ps = cr.d.personas.filter((p) => crPasa(p, CR_FILTROS_VACIOS, q));
+    $("cp-lista").innerHTML = `<div class="muted" style="margin-bottom:6px">${ps.length} personas</div>` + ps.map((p) => crFila(p)).join("");
+    crConectarFilas($("cp-lista"), "personas");
+  };
+  $("cp-q").addEventListener("input", () => { cr.qp = $("cp-q").value.trim(); pintar(); });
+  pintar();
+}
+
+async function crEditar(id) {
+  const m = $("cr-main"), d = cr.d;
+  m.innerHTML = '<div class="loading">Cargando…</div>'; window.scrollTo(0, 0);
+  const { data: x, error } = await sb.from("personas").select("id, nombres, apellidos, telefono, email, sexo, estado_civil, bautizado, fecha_bautismo, fecha_nacimiento, igho_id, igho_rol, iglesia_domingo, notas").eq("id", id).single();
+  if (error) { m.innerHTML = `<div class="soon">${esc(error.message)}</div>`; return; }
+  const p = d.personas.find((y) => y.id === id) || { cursos: new Set() };
+  m.innerHTML = `<div class="panel"><h4>Editar ficha</h4>
+    <label>Nombres</label><input id="ce-n" value="${esc(x.nombres)}">
+    <label>Apellidos</label><input id="ce-a" value="${esc(x.apellidos || "")}">
+    <div class="two"><div><label>Teléfono</label><input id="ce-t" type="tel" inputmode="tel" value="${esc(x.telefono || "")}"></div>
+      <div><label>Correo</label><input id="ce-e" type="email" inputmode="email" value="${esc(x.email || "")}"></div></div>
+    <div class="two"><div><label>Sexo</label><select id="ce-s">${opciones([["", "—"], ["femenino", "Femenino"], ["masculino", "Masculino"]], x.sexo || "")}</select></div>
+      <div><label>Estado civil</label><select id="ce-c">${opciones(CIVIL, x.estado_civil || "")}</select></div></div>
+    <label>Fecha de nacimiento</label><input id="ce-fn" type="date" max="${ymd(new Date())}" value="${esc(x.fecha_nacimiento || "")}">
+    <div class="two"><div><label>IGHO</label><select id="ce-ig">${opciones([["", "Sin IGHO"], ...d.igho.map((g) => [g.id, g.nombre])], x.igho_id || "")}</select></div>
+      <div><label>Rol en el IGHO</label><select id="ce-rol">${opciones(IG_ROLES, x.igho_rol || "asistente")}</select></div></div>
+    <label>Iglesia el domingo</label><select id="ce-dom">${opciones([["", "—"], ...Object.entries(CR_DOMINGO)], x.iglesia_domingo || "")}</select>
+    <label>¿Bautizado/a?</label>
+    <div class="seg" id="ce-b">${[["si", "Sí"], ["no", "No"]].map(([v, l]) => `<button type="button" data-v="${v}" class="${(x.bautizado ? "si" : x.bautizado === false ? "no" : "") === v ? "on" : ""}">${l}</button>`).join("")}</div>
+    <div id="ce-fb-w" class="${x.bautizado ? "" : "hidden"}"><label>Fecha de bautismo (si la sabes)</label><input id="ce-fb" type="date" max="${ymd(new Date())}" value="${esc(x.fecha_bautismo || "")}"></div>
+    <label>Clases de Formación Cristiana</label>
+    ${d.cursos.map((c) => `<label class="check" style="margin-bottom:10px"><input type="checkbox" data-ccurso="${esc(c.codigo)}" ${p.cursos.has(c.codigo) ? "checked" : ""}> ${esc(c.nombre)}</label>`).join("")}
+    <label>Notas</label><textarea id="ce-notas" rows="3">${esc(x.notas || "")}</textarea>
+    <button class="btn-primary" id="ce-save" style="margin-top:8px">Guardar cambios</button>
+    <button class="btn-sec" id="ce-cancel" style="width:100%">Cancelar</button>
+    <div class="ok" id="ce-msg"></div></div>`;
+  $("ce-b").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
+    const on = !b.classList.contains("on");
+    $("ce-b").querySelectorAll("button").forEach((y) => y.classList.toggle("on", on && y === b));
+    $("ce-fb-w").classList.toggle("hidden", !(on && b.dataset.v === "si"));
+  }));
+  $("ce-cancel").addEventListener("click", () => abrirCensoRep(cr.volver));
+  $("ce-save").addEventListener("click", async () => {
+    const msg = $("ce-msg"); msg.classList.remove("err");
+    if (!$("ce-n").value.trim()) { msg.classList.add("err"); msg.textContent = "El nombre no puede quedar vacío."; return; }
+    const b = $("ce-b").querySelector("button.on")?.dataset.v, ig = $("ce-ig").value || null;
+    $("ce-save").disabled = true;
+    let r = await sb.from("personas").update({
+      nombres: $("ce-n").value.trim(), apellidos: $("ce-a").value.trim() || null, telefono: normalizarTelefono($("ce-t").value) || null,
+      email: $("ce-e").value.trim().toLowerCase() || null, sexo: $("ce-s").value || null, estado_civil: $("ce-c").value || null,
+      bautizado: b === "si" ? true : b === "no" ? false : null, fecha_bautismo: b === "si" ? $("ce-fb").value || null : null,
+      fecha_nacimiento: $("ce-fn").value || null, ...($("ce-fn").value ? { anio_nacimiento_aprox: +$("ce-fn").value.slice(0, 4) } : {}),
+      igho_id: ig, igho_rol: ig ? $("ce-rol").value : null, iglesia_domingo: $("ce-dom").value || null,
+      notas: $("ce-notas").value.trim() || null, actualizado_en: new Date().toISOString(),
+    }).eq("id", id);
+    if (!r.error) {
+      const ids = new Map(((await sb.from("cursos").select("id, codigo")).data || []).map((c) => [c.codigo, c.id]));
+      const marcados = new Set([...m.querySelectorAll("[data-ccurso]")].filter((c) => c.checked).map((c) => c.dataset.ccurso));
+      const quitar = [...p.cursos].filter((c) => !marcados.has(c)).map((c) => ids.get(c)).filter(Boolean);
+      const agregar = [...marcados].filter((c) => !p.cursos.has(c)).map((c) => ids.get(c)).filter(Boolean);
+      if (quitar.length) r = await sb.from("persona_cursos").delete().eq("persona_id", id).in("curso_id", quitar);
+      if (!r.error && agregar.length) r = await sb.from("persona_cursos").insert(agregar.map((c) => ({ persona_id: id, curso_id: c })));
+    }
+    $("ce-save").disabled = false;
+    if (r.error) { msg.classList.add("err"); msg.textContent = "No se pudo guardar: " + r.error.message; return; }
+    toast("✓ Ficha guardada");
+    try { await cargarCensoDatos(true); } catch (_) {}
+    abrirCensoRep(cr.volver);
   });
 }
 
@@ -8340,7 +8770,7 @@ async function revisarCenso(x) {
 // ===================================================================
 // AVISOS: notificaciones al teléfono + campana dentro de la app
 // ===================================================================
-const VERSION_APP = "2-dic · v26";
+const VERSION_APP = "4-dic · v27";
 const FUNCION_AVISOS = "swift-action"; // Edge Function en Supabase (se muestra como «notificar»)
 const av = { lista: [], noLeidas: 0, timer: null };
 const IR_A = [["", "Página principal"], ["domingo", "Este domingo"], ["anfitriones", "Anfitriones"], ["bienvenida", "Bienvenida"], ["igho", "Mi IGHO"], ["kidz", "Kidz"], ["worship", "Arco Worship"], ["formacion", "Formación Cristiana"], ["stand", "Stand de información"]];
