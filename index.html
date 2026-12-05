@@ -7757,12 +7757,12 @@ async function csAgenda() {
   const invitados = invIds ? invIds.map((id) => porId.get(id) || { persona_id: id, nombre: "(otra persona)", tiene_correo: true }) : d.invitables.filter((x) => x.grupo === "Consejo");
   const pastoral = (d.pastoral || []).filter((x) => reu && x.reunion_fecha === reu.fecha);
   const enviado = reu?.resumen_enviado_en;
+  const cfg = d.cfg, diaCfg = cfg.dia_semana != null ? DIAS_SEM.find(([v]) => +v === cfg.dia_semana)?.[1] : null;
   const ahora = new Date(), salida = wBrief ? new Date(`${wBrief}T08:00:00`) : null;
   const estadoBrief = !reu ? "" : reu.tipo === "No hay reunión" ? "Esta semana no hay reunión: no sale el brief."
     : enviado ? `✉ Brief enviado el ${fmtCorta.format(new Date(enviado))} a las ${fmtHora.format(new Date(enviado))}. Lo que cambies ahora ya no llega.`
     : cfg.brief_miercoles === false ? "El envío automático está apagado (Horario habitual)."
     : salida < ahora ? "El miércoles ya pasó y no se envió: usa «Enviarlo ahora»." : `Se envía el ${largo(wBrief).toLowerCase()} a las 8:00. Puedes editarlo hasta entonces.`;
-  const cfg = d.cfg, diaCfg = cfg.dia_semana != null ? DIAS_SEM.find(([v]) => +v === cfg.dia_semana)?.[1] : null;
   const item = (a) => `<div class="cs-t ag-it ${a.estado !== "pendiente" ? "hecha" : ""}">
       <span class="ag-cat c-${a.categoria}">${AG_CAT_N[a.categoria]}</span>
       <div class="cs-main"><div class="cs-d">${esc(a.titulo)}</div>
@@ -8770,7 +8770,7 @@ async function revisarCenso(x) {
 // ===================================================================
 // AVISOS: notificaciones al teléfono + campana dentro de la app
 // ===================================================================
-const VERSION_APP = "4-dic · v27";
+const VERSION_APP = "5-dic · v28";
 const FUNCION_AVISOS = "swift-action"; // Edge Function en Supabase (se muestra como «notificar»)
 const av = { lista: [], noLeidas: 0, timer: null };
 const IR_A = [["", "Página principal"], ["domingo", "Este domingo"], ["anfitriones", "Anfitriones"], ["bienvenida", "Bienvenida"], ["igho", "Mi IGHO"], ["kidz", "Kidz"], ["worship", "Arco Worship"], ["formacion", "Formación Cristiana"], ["stand", "Stand de información"]];
