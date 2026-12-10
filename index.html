@@ -230,6 +230,8 @@
   .edit-row .x { grid-row: 1; grid-column: 3; }
   .x { width: 34px; height: 34px; border-radius: 50%; background: var(--surface-2); color: var(--ink); font-size: 18px; flex: none; }
   .btn-sec.mini { margin: 0; padding: 8px 14px; font-size: 14px; }
+  .btn-primary.mini { margin: 0; padding: 8px 14px; font-size: 14px; width: auto; }
+  #rr-temas .ag-form input, #rr-temas .ag-form select, #rr-temas .ag-form textarea { margin: 0 0 6px; }
   .song { display: grid; grid-template-columns: auto 1fr auto auto; gap: 12px; align-items: start; padding: 12px 0; border-bottom: 1px solid var(--surface-2); }
   .song:last-of-type { border-bottom: 0; }
   .song-n { width: 28px; height: 28px; border-radius: 50%; background: var(--surface-2); display: grid; place-items: center; font-size: 14px; font-weight: 600; }
@@ -7994,6 +7996,20 @@ async function csReunion() {
   const vino = new Set(asis.map((a) => a.persona_id));
   const abiertas = cs.d.tareas.filter((t) => !t.completado && !t.descartada_en);
   const agendaPend = d.items.filter((a) => a.estado === "pendiente" && (!a.reunion_fecha || a.reunion_fecha <= f));
+  const agendaHecha = d.items.filter((a) => a.estado !== "pendiente" && a.tratado_en === f);
+  const temaReu = (a) => cs.agEdit === a.id
+    ? `<div class="cs-t ag-it"><span class="ag-cat c-${a.categoria}">${AG_CAT_N[a.categoria]}</span><div class="cs-main ag-form" style="margin:0;border:0;padding:0">
+        <input id="re-t" value="${esc(a.titulo)}" autocomplete="off"><select id="re-c">${opciones(AG_CAT, a.categoria)}</select>
+        <input id="re-q" placeholder="¿Quién lo trae? (opcional)" value="${esc(a.quien || "")}" autocomplete="off">
+        <textarea id="re-d" rows="2" placeholder="Detalle (opcional)">${esc(a.detalle || "")}</textarea>
+        <div class="cs-acc" style="justify-content:flex-start;margin-top:6px"><button class="btn-primary mini" data-re-ok="${a.id}">Guardar</button><button class="btn-sec mini" data-re-x>Cancelar</button></div></div></div>`
+    : `<div class="cs-t ag-it ${a.estado !== "pendiente" ? "hecha" : ""}"><span class="ag-cat c-${a.categoria}">${AG_CAT_N[a.categoria]}</span>
+      <div class="cs-main"><div class="cs-d">${esc(a.titulo)}</div>
+        <div class="muted">${a.quien ? `<b class="cs-resp">${esc(a.quien)}</b> · ` : ""}${a.estado === "tratado" ? (a.categoria === "decision" ? "decidido" : "tratado") : a.estado === "descartado" ? "ya no aplica" : a.reunion_fecha && a.reunion_fecha < f ? "viene del " + fmtCorta.format(fromYmd(a.reunion_fecha)) : esc(a.creado_por_nombre || "")}</div>
+        ${a.detalle ? `<div class="cs-nota">${esc(a.detalle).replace(/\n/g, "<br>")}</div>` : ""}</div>
+      <div class="cs-acc">${a.estado === "pendiente"
+        ? `<button class="btn-sec mini" data-rt-ok="${a.id}">${a.categoria === "decision" ? "✓ Decidido" : "✓ Tratado"}</button><button class="btn-sec mini" data-rt-no="${a.id}">Ya no aplica</button><button class="btn-sec mini" data-rt-ed="${a.id}">Editar</button>`
+        : `<button class="btn-sec mini" data-rt-re="${a.id}">Volver a pendiente</button>`}</div></div>`;
   const t = bit.tipo;
   const campos = {
     tema: `${agendaPend.length ? `<select id="bt-ag"><option value="">— De la agenda (opcional) —</option>${agendaPend.map((a) => `<option value="${a.id}">${esc(a.titulo)}</option>`).join("")}</select>` : ""}
@@ -8017,6 +8033,10 @@ async function csReunion() {
       <div id="rr-lista">${lista.map((p) => `<button class="att ${vino.has(p.persona_id) ? "on" : ""}" data-p="${p.persona_id}" data-n="${esc(p.nombre)}"><span class="dot2">${vino.has(p.persona_id) ? "✓" : ""}</span><span>${esc(p.nombre)}</span></button>`).join("") || '<div class="muted">No hay invitados. Elígelos en «Esta semana».</div>'}</div>
       <div class="hint" style="margin-top:10px">¿Vino alguien más?</div><input id="rr-q" placeholder="Buscar por nombre" autocomplete="off"><div id="rr-res"></div></div>
   </div><div>
+    <div class="tb-panel cs-add" id="rr-temas"><h3 style="margin-bottom:6px">Temas de esta semana (${agendaPend.length})</h3>
+      <div class="hint">Lo que está en «Esta semana». Toca para marcarlo tratado, cancelarlo o corregirlo.${iniciada && !reu.terminada_en ? " Lo tratado queda en la bitácora." : ""}</div>
+      ${agendaPend.map(temaReu).join("") || '<div class="muted" style="padding:6px 0">No hay temas pendientes para esta reunión.</div>'}
+      ${agendaHecha.length ? `<h4 class="ag-h">Ya vistos en esta reunión (${agendaHecha.length})</h4>${agendaHecha.map(temaReu).join("")}` : ""}</div>
     <div class="tb-panel cs-add"><h3 style="margin-bottom:10px">Agregar a la bitácora</h3>
       ${eb ? `<div class="muted err">${esc(eb.message)} (falta ejecutar 36_bitacora_reflexion.sql)</div>` : `
       <div class="seg small bt-seg">${BIT_TIPOS.map(([k, n]) => `<button type="button" class="${k === t ? "on" : ""}" data-bt="${k}">${n}</button>`).join("")}</div>
@@ -8085,6 +8105,43 @@ async function csReunion() {
   body.querySelectorAll("[data-bt]").forEach((b) => b.addEventListener("click", () => { bit.tipo = b.dataset.bt; csReunion(); }));
   const msg = $("bt-msg"), falla = (x) => { msg.classList.add("err"); msg.textContent = x; };
   const horas = () => ({ hora: $("bt-h").value || ahoraHM(), hora_fin: $("bt-h2").value || null });
+  // ---- Temas de esta semana ----
+  const enCurso = iniciada && !reu.terminada_en;
+  const actualizarTema = async (id, row) => { const { error } = await sb.from("consejo_agenda").update(row).eq("id", id); if (error) throw error; };
+  const trasTema = async () => { await cargarAgenda(); await cargarConsejo(); csReunion(); };
+  const conTema = (attr, fn) => body.querySelectorAll(`[${attr}]`).forEach((b) => b.addEventListener("click", async () => {
+    const a = d.items.find((x) => x.id === +b.getAttribute(attr)); if (!a || b.disabled) return;
+    b.disabled = true;
+    try { if ((await fn(a)) !== false) await trasTema(); else b.disabled = false; } catch (e) { b.disabled = false; alert(e.message); }
+  }));
+  conTema("data-rt-ok", async (a) => {
+    let txt = "";
+    if (a.categoria === "decision") {
+      txt = prompt(`¿Qué se decidió sobre «${a.titulo}»? Queda en Decisiones y en el acta.\n(Deja vacío para solo marcarlo como decidido.)`, "");
+      if (txt === null) return false;
+      txt = txt.trim();
+    }
+    if (enCurso || txt) await asegurarReu();
+    if (txt) {
+      const { data: dd, error } = await sb.from("consejo_decisiones").insert({ fecha: f, reunion: reu.tipo === "Consejo ampliado" ? "Consejo ampliado" : "Consejo", tema: a.titulo.slice(0, 80), texto: txt, autor_nombre: ctx.nombreCompleto }).select("id").single();
+      if (error) throw error;
+      if (enCurso) await nuevaLinea({ hora: ahoraHM(), tipo: "decision", texto: a.titulo.slice(0, 80) + ": " + txt, ref_id: dd.id });
+    } else if (enCurso) await nuevaLinea({ hora: ahoraHM(), tipo: "tema", texto: a.titulo, ref_id: a.id });
+    await actualizarTema(a.id, { estado: "tratado", tratado_en: f });
+  });
+  conTema("data-rt-no", (a) => actualizarTema(a.id, { estado: "descartado", tratado_en: f }));
+  conTema("data-rt-re", async (a) => {
+    await actualizarTema(a.id, { estado: "pendiente", tratado_en: null });
+    // Si quedó en la bitácora como tema, se quita
+    await sb.from("consejo_bitacora").delete().eq("reunion_fecha", f).eq("tipo", "tema").eq("ref_id", a.id);
+  });
+  body.querySelectorAll("[data-rt-ed]").forEach((b) => b.addEventListener("click", () => { cs.agEdit = +b.dataset.rtEd; csReunion(); }));
+  body.querySelector("[data-re-x]")?.addEventListener("click", () => { cs.agEdit = null; csReunion(); });
+  conTema("data-re-ok", async (a) => {
+    const titulo = $("re-t").value.trim(); if (!titulo) { $("re-t").focus(); return false; }
+    await actualizarTema(a.id, { titulo, categoria: $("re-c").value, quien: $("re-q").value.trim() || null, detalle: $("re-d").value.trim() || null });
+    cs.agEdit = null;
+  });
   $("bt-ag")?.addEventListener("change", (e) => { const a = agendaPend.find((x) => x.id === +e.target.value); if (a && !$("bt-x").value.trim()) $("bt-x").value = a.titulo; });
   $("bt-ok")?.addEventListener("click", async () => {
     const x = $("bt-x").value.trim(); if (!x) return $("bt-x").focus();
@@ -8776,7 +8833,7 @@ async function revisarCenso(x) {
 // ===================================================================
 // AVISOS: notificaciones al teléfono + campana dentro de la app
 // ===================================================================
-const VERSION_APP = "9-dic · v29";
+const VERSION_APP = "9-dic · v30";
 const FUNCION_AVISOS = "swift-action"; // Edge Function en Supabase (se muestra como «notificar»)
 const av = { lista: [], noLeidas: 0, timer: null };
 const IR_A = [["", "Página principal"], ["domingo", "Este domingo"], ["anfitriones", "Anfitriones"], ["bienvenida", "Bienvenida"], ["igho", "Mi IGHO"], ["kidz", "Kidz"], ["worship", "Arco Worship"], ["formacion", "Formación Cristiana"], ["stand", "Stand de información"]];
