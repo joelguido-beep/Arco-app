@@ -231,7 +231,8 @@
   .x { width: 34px; height: 34px; border-radius: 50%; background: var(--surface-2); color: var(--ink); font-size: 18px; flex: none; }
   .btn-sec.mini { margin: 0; padding: 8px 14px; font-size: 14px; }
   .btn-primary.mini { margin: 0; padding: 8px 14px; font-size: 14px; width: auto; }
-  #rr-temas .ag-form input, #rr-temas .ag-form select, #rr-temas .ag-form textarea { margin: 0 0 6px; }
+  #rr-temas .ag-form input, #rr-temas .ag-form select, #rr-temas .ag-form textarea { margin: 0 0 6px; width: 100%; box-sizing: border-box; }
+  #rr-temas .ag-form textarea { resize: vertical; min-height: 64px; }
   .song { display: grid; grid-template-columns: auto 1fr auto auto; gap: 12px; align-items: start; padding: 12px 0; border-bottom: 1px solid var(--surface-2); }
   .song:last-of-type { border-bottom: 0; }
   .song-n { width: 28px; height: 28px; border-radius: 50%; background: var(--surface-2); display: grid; place-items: center; font-size: 14px; font-weight: 600; }
@@ -8008,7 +8009,8 @@ async function csReunion() {
         <label class="chk-l"><input type="checkbox" id="rs-dec" ${a.categoria === "decision" ? "checked" : ""}> Es una decisión (queda en Decisiones)</label>
         <label>¿Quién se encarga? <span class="muted">(opcional: crea un pendiente)</span></label>
         <input id="rs-q" placeholder="Ej.: David y Gustavo" value="${esc(a.quien || "")}" autocomplete="off">
-        <div class="two"><div><label>¿Qué tiene que hacer?</label><input id="rs-tarea" placeholder="${esc(a.titulo)}" autocomplete="off"></div><div><label>Vence (opcional)</label><input type="date" id="rs-v"></div></div>
+        <label>¿Qué tiene que hacer?</label><textarea id="rs-tarea" rows="3" placeholder="${esc(a.titulo)}"></textarea>
+        <label>Vence (opcional)</label><input type="date" id="rs-v" style="max-width:200px">
         <div class="cs-acc" style="justify-content:flex-start;margin-top:8px"><button class="btn-primary mini" data-rs-ok="${a.id}">✓ Guardar como tratado</button><button class="btn-sec mini" data-rs-x>Cancelar</button></div>
         <div class="ok" id="rs-msg"></div></div></div>`
     : cs.agEdit === a.id
@@ -8864,7 +8866,7 @@ async function revisarCenso(x) {
 // ===================================================================
 // AVISOS: notificaciones al teléfono + campana dentro de la app
 // ===================================================================
-const VERSION_APP = "9-dic · v31";
+const VERSION_APP = "9-dic · v32";
 const FUNCION_AVISOS = "swift-action"; // Edge Function en Supabase (se muestra como «notificar»)
 const av = { lista: [], noLeidas: 0, timer: null };
 const IR_A = [["", "Página principal"], ["domingo", "Este domingo"], ["anfitriones", "Anfitriones"], ["bienvenida", "Bienvenida"], ["igho", "Mi IGHO"], ["kidz", "Kidz"], ["worship", "Arco Worship"], ["formacion", "Formación Cristiana"], ["stand", "Stand de información"]];
