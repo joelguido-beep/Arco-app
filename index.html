@@ -1420,8 +1420,8 @@ function abrir(id) {
   if (id === "perfil") { show("perfil"); return abrirPerfil(); }
   if (id === "igho") { show("igho"); return abrirIgho(); }
   if (id === "admin") { if (!ctx.roles.has("admin")) return show("home"); show("admin"); const t = ["solicitudes", "sugerencias"].includes(ad.tab) ? ad.tab : "usuarios"; ad.tab = "usuarios"; return abrirAdmin(t); }
-  if (id === "tablero") { show("tablero"); return abrirTablero(); }
-  if (id === "consejo") { show("tablero"); return abrirTablero("consejo"); }
+  if (id === "tablero") { show("tablero"); refrescarTablero(); return abrirTablero(); }
+  if (id === "consejo") { show("tablero"); refrescarTablero(); return abrirTablero("consejo"); }
   if (id === "formacion") { show("formacion"); return abrirFormacion(null); }
   if (id === "stand") { show("stand"); return abrirStand(); }
   if (id === "secretaria") { show("secretaria"); return abrirSecretaria(); }
@@ -6057,6 +6057,12 @@ const TB_MENU = [
   ["nuevos", "Nuevos"], ["kidz", "Kidz"], ["worship", "Worship"], ["calendario", "Calendario"], ["consejo", "Reunión del Consejo"], ["finanzas", "Finanzas", "candado"],
 ];
 
+// Al entrar al Tablero se vuelven a leer los datos (y "hasta" pasa a hoy), para que
+// un conteo o cambio hecho en otra página aparezca sin tener que recargar la app.
+function refrescarTablero() {
+  tb.d = null;
+  if (tb.desde && tb.preset !== "pers") [tb.desde, tb.hasta] = rangoPreset(tb.preset);
+}
 async function abrirTablero(seccion) {
   tb.seccion = seccion || tb.seccion;
   if (!tb.desde) {
@@ -8770,7 +8776,7 @@ async function revisarCenso(x) {
 // ===================================================================
 // AVISOS: notificaciones al teléfono + campana dentro de la app
 // ===================================================================
-const VERSION_APP = "5-dic · v28";
+const VERSION_APP = "9-dic · v29";
 const FUNCION_AVISOS = "swift-action"; // Edge Function en Supabase (se muestra como «notificar»)
 const av = { lista: [], noLeidas: 0, timer: null };
 const IR_A = [["", "Página principal"], ["domingo", "Este domingo"], ["anfitriones", "Anfitriones"], ["bienvenida", "Bienvenida"], ["igho", "Mi IGHO"], ["kidz", "Kidz"], ["worship", "Arco Worship"], ["formacion", "Formación Cristiana"], ["stand", "Stand de información"]];
