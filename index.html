@@ -7997,7 +7997,21 @@ async function csReunion() {
   const abiertas = cs.d.tareas.filter((t) => !t.completado && !t.descartada_en);
   const agendaPend = d.items.filter((a) => a.estado === "pendiente" && (!a.reunion_fecha || a.reunion_fecha <= f));
   const agendaHecha = d.items.filter((a) => a.estado !== "pendiente" && a.tratado_en === f);
-  const temaReu = (a) => cs.agEdit === a.id
+  // Lo que salió de cada tema: la línea "tema" lleva ref_id = id del tema; la decisión y el pendiente que salieron de él van justo después con la misma hora
+  const bitDe = (a) => { const i = log.findIndex((b) => b.tipo === "tema" && b.ref_id === a.id); if (i < 0) return [];
+    const out = []; for (let k = i + 1; k < log.length && ["decision", "pendiente_nuevo"].includes(log[k].tipo) && log[k].hora === log[i].hora; k++) out.push(log[k]);
+    return out; };
+  const temaReu = (a) => cs.agRes === a.id
+    ? `<div class="cs-t ag-it"><span class="ag-cat c-${a.categoria}">${AG_CAT_N[a.categoria]}</span><div class="cs-main ag-form" style="margin:0;border:0;padding:0">
+        <div class="cs-d" style="margin-bottom:8px">${esc(a.titulo)}</div>
+        <label>¿Qué se habló o se decidió?</label><textarea id="rs-x" rows="3" placeholder="Ej.: Se hará el bautizo el 18 de enero en la tarde"></textarea>
+        <label class="chk-l"><input type="checkbox" id="rs-dec" ${a.categoria === "decision" ? "checked" : ""}> Es una decisión (queda en Decisiones)</label>
+        <label>¿Quién se encarga? <span class="muted">(opcional: crea un pendiente)</span></label>
+        <input id="rs-q" placeholder="Ej.: David y Gustavo" value="${esc(a.quien || "")}" autocomplete="off">
+        <div class="two"><div><label>¿Qué tiene que hacer?</label><input id="rs-tarea" placeholder="${esc(a.titulo)}" autocomplete="off"></div><div><label>Vence (opcional)</label><input type="date" id="rs-v"></div></div>
+        <div class="cs-acc" style="justify-content:flex-start;margin-top:8px"><button class="btn-primary mini" data-rs-ok="${a.id}">✓ Guardar como tratado</button><button class="btn-sec mini" data-rs-x>Cancelar</button></div>
+        <div class="ok" id="rs-msg"></div></div></div>`
+    : cs.agEdit === a.id
     ? `<div class="cs-t ag-it"><span class="ag-cat c-${a.categoria}">${AG_CAT_N[a.categoria]}</span><div class="cs-main ag-form" style="margin:0;border:0;padding:0">
         <input id="re-t" value="${esc(a.titulo)}" autocomplete="off"><select id="re-c">${opciones(AG_CAT, a.categoria)}</select>
         <input id="re-q" placeholder="¿Quién lo trae? (opcional)" value="${esc(a.quien || "")}" autocomplete="off">
@@ -8006,7 +8020,8 @@ async function csReunion() {
     : `<div class="cs-t ag-it ${a.estado !== "pendiente" ? "hecha" : ""}"><span class="ag-cat c-${a.categoria}">${AG_CAT_N[a.categoria]}</span>
       <div class="cs-main"><div class="cs-d">${esc(a.titulo)}</div>
         <div class="muted">${a.quien ? `<b class="cs-resp">${esc(a.quien)}</b> · ` : ""}${a.estado === "tratado" ? (a.categoria === "decision" ? "decidido" : "tratado") : a.estado === "descartado" ? "ya no aplica" : a.reunion_fecha && a.reunion_fecha < f ? "viene del " + fmtCorta.format(fromYmd(a.reunion_fecha)) : esc(a.creado_por_nombre || "")}</div>
-        ${a.detalle ? `<div class="cs-nota">${esc(a.detalle).replace(/\n/g, "<br>")}</div>` : ""}</div>
+        ${a.detalle ? `<div class="cs-nota">${esc(a.detalle).replace(/\n/g, "<br>")}</div>` : ""}
+        ${a.estado === "tratado" ? bitDe(a).map((b) => `<div class="cs-nota"><b>${BIT_N[b.tipo]}:</b> ${esc(b.texto || "")}</div>`).join("") : ""}</div>
       <div class="cs-acc">${a.estado === "pendiente"
         ? `<button class="btn-sec mini" data-rt-ok="${a.id}">${a.categoria === "decision" ? "✓ Decidido" : "✓ Tratado"}</button><button class="btn-sec mini" data-rt-no="${a.id}">Ya no aplica</button><button class="btn-sec mini" data-rt-ed="${a.id}">Editar</button>`
         : `<button class="btn-sec mini" data-rt-re="${a.id}">Volver a pendiente</button>`}</div></div>`;
@@ -8034,7 +8049,7 @@ async function csReunion() {
       <div class="hint" style="margin-top:10px">¿Vino alguien más?</div><input id="rr-q" placeholder="Buscar por nombre" autocomplete="off"><div id="rr-res"></div></div>
   </div><div>
     <div class="tb-panel cs-add" id="rr-temas"><h3 style="margin-bottom:6px">Temas de esta semana (${agendaPend.length})</h3>
-      <div class="hint">Lo que está en «Esta semana». Toca para marcarlo tratado, cancelarlo o corregirlo.${iniciada && !reu.terminada_en ? " Lo tratado queda en la bitácora." : ""}</div>
+      <div class="hint">Lo que está en «Esta semana». Al marcarlo tratado escribes qué se decidió y quién se encarga: va a Decisiones, a Pendientes y al acta.</div>
       ${agendaPend.map(temaReu).join("") || '<div class="muted" style="padding:6px 0">No hay temas pendientes para esta reunión.</div>'}
       ${agendaHecha.length ? `<h4 class="ag-h">Ya vistos en esta reunión (${agendaHecha.length})</h4>${agendaHecha.map(temaReu).join("")}` : ""}</div>
     <div class="tb-panel cs-add"><h3 style="margin-bottom:10px">Agregar a la bitácora</h3>
@@ -8114,26 +8129,42 @@ async function csReunion() {
     b.disabled = true;
     try { if ((await fn(a)) !== false) await trasTema(); else b.disabled = false; } catch (e) { b.disabled = false; alert(e.message); }
   }));
-  conTema("data-rt-ok", async (a) => {
-    let txt = "";
-    if (a.categoria === "decision") {
-      txt = prompt(`¿Qué se decidió sobre «${a.titulo}»? Queda en Decisiones y en el acta.\n(Deja vacío para solo marcarlo como decidido.)`, "");
-      if (txt === null) return false;
-      txt = txt.trim();
-    }
-    if (enCurso || txt) await asegurarReu();
-    if (txt) {
-      const { data: dd, error } = await sb.from("consejo_decisiones").insert({ fecha: f, reunion: reu.tipo === "Consejo ampliado" ? "Consejo ampliado" : "Consejo", tema: a.titulo.slice(0, 80), texto: txt, autor_nombre: ctx.nombreCompleto }).select("id").single();
+  body.querySelectorAll("[data-rt-ok]").forEach((b) => b.addEventListener("click", () => { cs.agRes = +b.dataset.rtOk; cs.agEdit = null; csReunion(); setTimeout(() => $("rs-x")?.focus(), 0); }));
+  body.querySelector("[data-rs-x]")?.addEventListener("click", () => { cs.agRes = null; csReunion(); });
+  conTema("data-rs-ok", async (a) => {
+    const x = $("rs-x").value.trim(), esDec = $("rs-dec").checked, quien = $("rs-q").value.trim(), tarea = $("rs-tarea").value.trim(), vence = $("rs-v").value || null;
+    if (esDec && !x) { $("rs-msg").classList.add("err"); $("rs-msg").textContent = "Escribe qué se decidió."; $("rs-x").focus(); return false; }
+    if ((tarea || vence) && !quien) { $("rs-msg").classList.add("err"); $("rs-msg").textContent = "¿Quién se encarga?"; $("rs-q").focus(); return false; }
+    await asegurarReu();
+    const hora = ahoraHM(), aBitacora = f <= hoy;   // el día de la reunión (o después) queda en el acta
+    if (aBitacora) await nuevaLinea({ hora, tipo: "tema", texto: a.titulo + (x && !esDec ? " — " + x : ""), ref_id: a.id });
+    if (esDec) {
+      const { data: dd, error } = await sb.from("consejo_decisiones").insert({ fecha: f, reunion: reu.tipo === "Consejo ampliado" ? "Consejo ampliado" : "Consejo", tema: a.titulo.slice(0, 80), texto: x, autor_nombre: ctx.nombreCompleto }).select("id").single();
       if (error) throw error;
-      if (enCurso) await nuevaLinea({ hora: ahoraHM(), tipo: "decision", texto: a.titulo.slice(0, 80) + ": " + txt, ref_id: dd.id });
-    } else if (enCurso) await nuevaLinea({ hora: ahoraHM(), tipo: "tema", texto: a.titulo, ref_id: a.id });
+      if (aBitacora) await nuevaLinea({ hora, tipo: "decision", texto: a.titulo.slice(0, 80) + ": " + x, ref_id: dd.id });
+    }
+    if (quien) {
+      const desc = tarea || a.titulo;
+      const { data: tt, error } = await sb.from("consejo_tareas").insert({ descripcion: desc, responsables: quien, fecha: f, vence, creado_por_nombre: ctx.nombreCompleto }).select("id").single();
+      if (error) throw error;
+      if (aBitacora) await nuevaLinea({ hora, tipo: "pendiente_nuevo", texto: desc + " — " + quien + (vence ? ` (vence ${fmtCorta.format(fromYmd(vence))})` : ""), ref_id: tt.id });
+    }
     await actualizarTema(a.id, { estado: "tratado", tratado_en: f });
+    cs.agRes = null;
   });
   conTema("data-rt-no", (a) => actualizarTema(a.id, { estado: "descartado", tratado_en: f }));
   conTema("data-rt-re", async (a) => {
-    await actualizarTema(a.id, { estado: "pendiente", tratado_en: null });
-    // Si quedó en la bitácora como tema, se quita
+    const salio = bitDe(a);
+    if (salio.length && !ctx.roles.has("admin")) { alert("De este tema salió una decisión o un pendiente. Solo el administrador puede borrarlos: pídele a Joel que lo vuelva a pendiente."); return false; }
+    if (salio.length && !confirm(`Se quitará también lo que salió de este tema:\n${salio.map((b) => "· " + BIT_N[b.tipo] + ": " + b.texto).join("\n")}\n\n¿Seguir?`)) return false;
+    // Lo que salió del tema (decisión / pendiente) se borra con su línea de la bitácora
+    for (const b of salio) {
+      const { error } = await sb.from(b.tipo === "decision" ? "consejo_decisiones" : "consejo_tareas").delete().eq("id", b.ref_id);
+      if (error) throw error;
+      await sb.from("consejo_bitacora").delete().eq("id", b.id);
+    }
     await sb.from("consejo_bitacora").delete().eq("reunion_fecha", f).eq("tipo", "tema").eq("ref_id", a.id);
+    await actualizarTema(a.id, { estado: "pendiente", tratado_en: null });
   });
   body.querySelectorAll("[data-rt-ed]").forEach((b) => b.addEventListener("click", () => { cs.agEdit = +b.dataset.rtEd; csReunion(); }));
   body.querySelector("[data-re-x]")?.addEventListener("click", () => { cs.agEdit = null; csReunion(); });
@@ -8833,7 +8864,7 @@ async function revisarCenso(x) {
 // ===================================================================
 // AVISOS: notificaciones al teléfono + campana dentro de la app
 // ===================================================================
-const VERSION_APP = "9-dic · v30";
+const VERSION_APP = "9-dic · v31";
 const FUNCION_AVISOS = "swift-action"; // Edge Function en Supabase (se muestra como «notificar»)
 const av = { lista: [], noLeidas: 0, timer: null };
 const IR_A = [["", "Página principal"], ["domingo", "Este domingo"], ["anfitriones", "Anfitriones"], ["bienvenida", "Bienvenida"], ["igho", "Mi IGHO"], ["kidz", "Kidz"], ["worship", "Arco Worship"], ["formacion", "Formación Cristiana"], ["stand", "Stand de información"]];
