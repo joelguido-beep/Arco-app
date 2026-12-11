@@ -17,7 +17,9 @@
 //   { accion: "brief_vista", fecha }      → arma el brief de esa reunión sin enviarlo
 //   { accion: "brief_enviar", fecha }     → envía ya el brief a los invitados
 //   { accion: "acta_vista", fecha }       → arma el acta de esa reunión
-//   { accion: "acta_enviar", fecha }      → marca la reunión terminada y envía el acta a todo el Consejo
+//   { accion: "acta_enviar", fecha }      → marca la reunión terminada y envía el resumen a todo el Consejo
+//                                           (fecha, asistencia, alertas de IGHO, informe financiero con su archivo,
+//                                           decisiones, tareas y temas con hora; opcional: informe de 3 meses)
 //   { accion: "enviar_recordatorio", id } → envía ya un recordatorio
 // =====================================================================
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -63,19 +65,31 @@ const ul = (xs: string[]) => `<ul style="margin:0;padding-left:20px">${xs.map((x
 
 // ---------- Envío: Gmail (si hay GMAIL_USER) o Resend ----------
 type Dest = { nombre: string; email: string };
+const b64 = (u: Uint8Array) => { let s = ""; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(s); };
 let smtp: ReturnType<typeof nodemailer.createTransport> | null = null;
-async function enviar(dest: Dest[], asunto: string, html: string) {
+type Adjunto = { filename: string; content: Uint8Array; contentType?: string };
+async function enviar(dest: Dest[], asunto: string, html: string, adjuntos: Adjunto[] = []) {
   const gu = Deno.env.get("GMAIL_USER"), gp = Deno.env.get("GMAIL_APP_PASSWORD");
   if (gu && gp) {
     smtp ||= nodemailer.createTransport({ host: "smtp.gmail.com", port: 465, secure: true, auth: { user: gu, pass: gp.replace(/\s+/g, "") } });
     const from = { name: Deno.env.get("CORREO_NOMBRE") || "Arco Ríos", address: gu };
     let ok = 0;
-    for (const d of dest) { await smtp.sendMail({ from, to: d.nombre ? { name: d.nombre, address: d.email } : d.email, subject: asunto, html }); ok++; }
+    for (const d of dest) { await smtp.sendMail({ from, to: d.nombre ? { name: d.nombre, address: d.email } : d.email, subject: asunto, html, attachments: adjuntos.map((a) => ({ filename: a.filename, content: a.content, contentType: a.contentType })) }); ok++; }
     return ok;
   }
   const key = Deno.env.get("RESEND_API_KEY"), de = Deno.env.get("CORREO_DE");
   if (!key || !de) throw new Error("Falta configurar el correo: GMAIL_USER y GMAIL_APP_PASSWORD en los secrets de la función «correo»");
   let ok = 0;
+  if (adjuntos.length) {   // el envío por lotes de Resend no lleva adjuntos: uno por uno
+    const att = adjuntos.map((a) => ({ filename: a.filename, content: b64(a.content) }));
+    for (const d of dest) {
+      const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ from: de, to: [d.email], subject: asunto, html, attachments: att }) });
+      if (!r.ok) throw new Error(`Resend ${r.status}: ${await r.text()}`);
+      ok++;
+    }
+    return ok;
+  }
   for (let i = 0; i < dest.length; i += 100) {
     const lote = dest.slice(i, i + 100).map((d) => ({ from: de, to: [d.email], subject: asunto, html }));
     const r = await fetch("https://api.resend.com/emails/batch", {
@@ -150,7 +164,16 @@ const nombreDe = async (ids: string[]) => {
   return new Map((data || []).map((p) => [p.id, `${p.nombres} ${p.apellidos || ""}`.trim()]));
 };
 const PASTORAL: Record<string, [string, string]> = { fallecimiento: ["🕊️", "Fallecimiento"], hospitalizacion: ["🏥", "Hospitalización"], celebracion: ["🎉", "Celebración"], otro: ["🙏", "Cuidado pastoral"] };
-const CAT: Record<string, string> = { tema: "Tema", tarea: "Tarea", decision: "Decisión", reporte: "Reporte" };
+const CAT: Record<string, string> = { tema: "Tema", tarea: "Tarea", decision: "Decisión", reporte: "Reporte", nota: "Nota" };
+// Invitados por defecto (si la reunión no los tiene guardados): el Consejo semanal; el tercer miércoles o el Consejo ampliado, también el ampliado
+const tercerMiercoles = (f: string) => { const d = dt(f); return d.getUTCDay() === 3 && d.getUTCDate() >= 15 && d.getUTCDate() <= 21; };
+async function invitadosDe(reu: any): Promise<string[] | null> {
+  if (reu.invitados?.length) return reu.invitados;
+  const { data: cfg } = await admin.from("consejo_config").select("semanales, mensuales").eq("id", 1).maybeSingle();
+  const sem = cfg?.semanales || [], men = cfg?.mensuales || [];
+  if (!sem.length) return null;
+  return reu.tipo === "Consejo ampliado" || tercerMiercoles(reu.fecha) ? [...new Set([...sem, ...men])] : sem;
+}
 const fila = (k: string, v: string) => `<tr><td style="padding:4px 12px 4px 0;color:#6b6f8f;width:90px;vertical-align:top">${k}</td><td>${v}</td></tr>`;
 const parrafos = (t: string) => esc(t).replace(/\n{2,}/g, "</p><p style=\"margin:10px 0 0\">").replace(/\n/g, "<br>");
 const vacio = '<p style="margin:0;color:#6b6f8f">Nada por ahora.</p>';
@@ -166,7 +189,8 @@ async function armarBrief(reu: any) {
     admin.from("cal_eventos").select("*").gte("fecha", w).lte("fecha", sumar(w, 49)).order("fecha"),
   ]);
   const temas = (ag.data || []).filter((a) => !a.reunion_fecha || a.reunion_fecha <= f);
-  const inv = reu.invitados?.length ? await nombreDe(reu.invitados) : null;
+  const invIds = await invitadosDe(reu);
+  const inv = invIds ? await nombreDe(invIds) : null;
   const invitados = inv ? [...inv.values()].sort() : null;
   const eventos = ev.data || [];
   const anunciar = eventos.filter((e) => domingosAntes(e.fecha)[0] === dom1);
@@ -196,7 +220,8 @@ async function enviarBrief(reu: any, forzar: boolean) {
   if (reu.tipo === "No hay reunión") return { enviados: 0, nota: "Esta semana no hay reunión" };
   if (!forzar && reu.resumen_enviado_en) return { enviados: 0, nota: "Ya se envió" };
   const b = await armarBrief(reu);
-  const dest = reu.invitados?.length ? await destinatarios([], reu.invitados) : await destinatarios(["consejo"], []);
+  const invIds = await invitadosDe(reu);
+  const dest = invIds ? await destinatarios([], invIds) : await destinatarios(["consejo"], []);
   const n = dest.length ? await enviar(dest, b.asunto, b.html) : 0;
   const { _nueva, ...row } = reu;
   await admin.from("consejo_reuniones").upsert({ ...row, resumen_enviado_en: new Date().toISOString() }, { onConflict: "fecha" });
@@ -208,44 +233,122 @@ async function enviarBrief(reu: any, forzar: boolean) {
 // Hora 12 h: 19:15 → 7:15 pm
 const h12 = (h?: string | null) => { if (!h) return ""; const [H, M] = h.split(":").map(Number); return `${((H + 11) % 12) + 1}:${String(M).padStart(2, "0")} ${H < 12 ? "am" : "pm"}`; };
 const BIT: Record<string, string> = { inicio: "Inicio", tema: "Se habló de", nota: "Nota", decision: "Decisión", pendiente_nuevo: "Nuevo pendiente", pendiente_hecho: "Pendiente completado", fin: "Fin" };
+// Resumen de la reunión (colores de la app): fecha y asistencia, alertas de IGHO, informe financiero,
+// decisiones, tareas y temas conversados con la hora; si se pidió, el informe de 3 meses
+const barra = (t: string, color = "#223382") => `<div style="background:${color};color:#F4F1EC;padding:9px 14px;font-size:13px;font-weight:bold;letter-spacing:1px;margin:26px 0 0">${t}</div>`;
+const tabla = (cab: string[], filas: string[][], anchos: string[] = []) => `<table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;font-size:14px">
+  <tr>${cab.map((c, i) => `<td style="background:#EBE6DF;color:#5A5F86;font-size:11px;font-weight:bold;letter-spacing:.5px;text-transform:uppercase;padding:7px 10px;${anchos[i] ? "width:" + anchos[i] + ";" : ""}">${c}</td>`).join("")}</tr>
+  ${filas.map((f) => `<tr>${f.map((c, i) => `<td style="padding:9px 10px;border-bottom:1px solid #EBE6DF;vertical-align:top;${i === 0 ? "color:#223382;font-weight:bold;white-space:nowrap;" : ""}">${c}</td>`).join("")}</tr>`).join("")}</table>`;
+const nada = (t = "Nada en esta reunión.") => `<p style="margin:10px 0 0;color:#6b6f8f">${t}</p>`;
+const horaEc = (iso?: string | null) => (iso ? new Date(Date.parse(iso) - 5 * 3600 * 1000).toISOString().slice(11, 16) : "");
+const plata = (n: number) => "$ " + Number(n).toLocaleString("es-EC", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const gris = (t: string) => `<span style="color:#6b6f8f">${t}</span>`;
+const pct = (n: number, d: number) => (d ? Math.round((n / d) * 1000) / 10 : 0);
+// Los últimos 3 meses completos antes de la reunión
+const rango3 = (f: string) => { const d = dt(f); const fin = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 0)), ini = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - 3, 1)); return [ymd(ini), ymd(fin)]; };
+
 async function armarActa(reu: any) {
   const f = reu.fecha;
-  const [de, tn, tc, no, at, as] = await Promise.all([
+  const [de, tn, tc, no, as, al] = await Promise.all([
     admin.from("consejo_decisiones").select("*").eq("fecha", f).order("id"),
     admin.from("consejo_tareas").select("*").eq("fecha", f).order("id"),
     admin.from("consejo_tareas").select("*").eq("completado_en", f).order("id"),
     admin.from("consejo_notas").select("*, consejo_tareas(descripcion)").eq("fecha", f).order("creado_en"),
-    admin.from("consejo_agenda").select("*").eq("tratado_en", f).order("creado_en"),
-    admin.from("consejo_asistencia").select("nombre, persona_id").eq("reunion_fecha", f).order("nombre"),
+    admin.from("consejo_asistencia").select("nombre, persona_id, creado_en").eq("reunion_fecha", f).order("nombre"),
+    admin.rpc("consejo_alertas_igho"),
   ]);
   const { data: bit } = await admin.from("consejo_bitacora").select("*").eq("reunion_fecha", f).order("hora").order("creado_en");
+  const log = bit || [];
+  // La hora de cada cosa: su línea en la bitácora; si no tiene, cuándo se creó
+  const horaDe = (tipo: string, id: number, creado?: string) => { const b = log.find((x) => x.tipo === tipo && x.ref_id === id); return hhmm(b?.hora) || horaEc(creado); };
+  const ordenar = (xs: { h: string; c: string[] }[]) => xs.sort((a, b) => (a.h || "99") < (b.h || "99") ? -1 : 1).map((x) => x.c);
   const tipo = reu.tipo || "Consejo";
-  const asunto = `Acta · ${tipo} ${fmtCorto(f)}`;
-  const asistieron = (as.data || []).map((x) => x.nombre).filter(Boolean);
+  const asunto = `Resumen · ${tipo} ${fmtCorto(f)}`;
+  const presentes = (as.data || []).filter((x) => x.nombre);
+  const invIds = await invitadosDe(reu);
+  const invNombres = invIds ? await nombreDe(invIds) : new Map<string, string>();
+  const vinieron = new Set(presentes.map((x) => x.persona_id));
+  const faltaron = [...invNombres.entries()].filter(([id]) => !vinieron.has(id)).map(([, n]) => n).sort();
+  const ini = log.find((b) => b.tipo === "inicio"), fin = log.find((b) => b.tipo === "fin");
+  const horario = ini ? `${h12(ini.hora)}${fin ? " – " + h12(fin.hora) : ""}` : reu.hora ? h12(reu.hora) : "";
+
+  // Alertas de IGHO
+  const A = al.error ? null : al.data as any;
+  const sinAs = A?.sin_asistencia || [], inter = A?.interesados || [];
+  const alertas = !A ? nada("No se pudieron revisar las alertas.")
+    : !sinAs.length && !inter.length ? `<p style="margin:10px 0 0;color:#1E7B4F">✓ Todos los IGHO registraron asistencia y no hay interesados sin seguimiento.</p>`
+    : (sinAs.length ? `<p style="margin:12px 0 6px;font-weight:bold">IGHO sin asistencia registrada (${sinAs.length})</p>` + tabla(["IGHO", "Líder", "Alerta", "Cobertura"],
+        sinAs.map((x: any) => [esc(x.igho), esc(x.lider || "—"), `<span style="color:#B42318;font-weight:bold">${x.semanas == null ? "Nunca ha registrado asistencia" : x.semanas >= 2 ? `Sin registrar hace ${x.semanas} semanas` : "No registró la semana pasada"}</span>`, esc(x.cobertura || "—")])) : "")
+      + (inter.length ? `<p style="margin:16px 0 6px;font-weight:bold">Interesados que no han ido ni fueron agregados (${inter.length})</p>` + tabla(["IGHO", "Persona", "Alerta", "Cobertura"],
+        inter.map((x: any) => [esc(x.igho), esc(x.persona || "—"), `<span style="color:#A85400;font-weight:bold">Interesado hace ${x.dias} días${x.contactado ? " · ya contactado" : " · sin contactar"}</span>`, esc(x.cobertura || "—")])) : "");
+
+  // Informe financiero
+  const hayFz = reu.finanzas_archivo || reu.finanzas_ingresos != null || reu.finanzas_egresos != null || reu.finanzas_nota;
+  const ing = reu.finanzas_ingresos != null ? Number(reu.finanzas_ingresos) : null, egr = reu.finanzas_egresos != null ? Number(reu.finanzas_egresos) : null;
+  const cifra = (t: string, v: string, fondo = "#F4F1EC") => `<td style="padding:4px"><div style="background:${fondo};padding:12px 14px"><div style="font-size:11px;letter-spacing:.5px;text-transform:uppercase;color:#5A5F86">${t}</div><div style="font-size:22px;font-weight:bold;margin-top:2px">${v}</div></div></td>`;
+  const finanzas = !hayFz ? nada("Todavía no se subió el informe del tesorero.")
+    : `${reu.finanzas_mes ? `<p style="margin:12px 0 4px;font-weight:bold">${esc(reu.finanzas_mes)}</p>` : ""}
+      ${ing != null || egr != null ? `<table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:6px -4px 0"><tr>
+        ${ing != null ? cifra("Ingresos", plata(ing)) : ""}${egr != null ? cifra("Egresos", plata(egr)) : ""}${ing != null && egr != null ? cifra("Saldo del mes", plata(ing - egr), ing - egr >= 0 ? "#E8F1EA" : "#FBEAE8") : ""}</tr></table>` : ""}
+      ${reu.finanzas_nota ? `<p style="margin:10px 0 0">${parrafos(reu.finanzas_nota)}</p>` : ""}
+      ${reu.finanzas_archivo ? `<p style="margin:10px 0 0">📎 Adjunto: <b>${esc(reu.finanzas_nombre || "Informe financiero")}</b></p>` : ""}`;
+
+  // Decisiones, tareas, temas
+  const decisiones = ordenar((de.data || []).map((d) => ({ h: horaDe("decision", d.id, d.creado_en), c: [h12(horaDe("decision", d.id, d.creado_en)), `${d.tema ? `<b>${esc(d.tema)}:</b> ` : ""}${parrafos(d.texto)}`] })));
+  const tareas = ordenar((tn.data || []).map((t) => ({ h: horaDe("pendiente_nuevo", t.id, t.creado_en), c: [h12(horaDe("pendiente_nuevo", t.id, t.creado_en)), `${esc(t.descripcion)}${t.responsables ? `<br>${gris(esc(t.responsables))}` : ""}`, t.vence ? fmtCorto(t.vence) : "—"] })));
   const generales = (no.data || []).filter((n) => !n.tarea_id), deTareas = (no.data || []).filter((n) => n.tarea_id);
+  const temas = ordenar([
+    ...generales.map((n) => ({ h: horaDe("nota", n.id, n.creado_en), c: [h12(horaDe("nota", n.id, n.creado_en)), `${n.tema ? `<b>${esc(n.tema)}:</b> ` : ""}${parrafos(n.texto)}`] })),
+    ...log.filter((b) => b.tipo === "tema").map((b) => ({ h: hhmm(b.hora), c: [h12(b.hora), parrafos(b.texto || "")] })),
+    ...deTareas.map((n: any) => ({ h: horaEc(n.creado_en), c: [h12(horaEc(n.creado_en)), `${esc(n.texto)} ${gris(`(avance en: ${esc(n.consejo_tareas?.descripcion || "")})`)}`] })),
+  ]);
+  const hechos = ordenar((tc.data || []).map((t) => ({ h: horaDe("pendiente_hecho", t.id), c: [h12(horaDe("pendiente_hecho", t.id)) || "—", `✓ ${esc(t.descripcion)}${t.responsables ? " " + gris("— " + esc(t.responsables)) : ""}`] })));
+
+  // Informe de 3 meses (corto)
+  let informe = "";
+  if (reu.informe_en_correo) {
+    const [d1, d2] = rango3(f);
+    const { data: I, error } = await admin.rpc("consejo_informe", { p_desde: d1, p_hasta: d2 });
+    if (!error && I) {
+      const S = I.servicio, B = I.bautizos, G = I.igho, base = S.base || 1;
+      informe = barra(`INFORME DE 3 MESES · ${fmtCorto(d1).toUpperCase()} – ${fmtCorto(d2).toUpperCase()}`) + tabla(["Indicador", "Dato"], [
+        ["Domingos", `Promedio <b>${I.promedio_domingo}</b> en ${I.domingos.length} domingos`],
+        ["IGHO", `<b>${G.miembros_inicio} → ${G.miembros}</b> miembros · ${G.activos} IGHO${G.nuevos ? ` (${G.nuevos} nuevos)` : ""} · entraron ${G.entraron}, salieron ${G.salieron}`],
+        ["Asistencia IGHO", (I.igho_meses || []).map((m: any) => `${m.mes.slice(5)}/${m.mes.slice(0, 4)}: ${m.reuniones} reuniones, ${m.reuniones ? Math.round(m.asistentes / m.reuniones) : 0} por reunión`).join("<br>") || "Sin reuniones registradas"],
+        ["Clases nuevas", (I.clases || []).map((c: any) => `${esc(c.nombre)}: ${c.inscritos} inscritos, ${c.terminaron} terminaron`).join("<br>") || "Ninguna"],
+        ["Bautizos", `<b>${B.periodo}</b> en el periodo · ${pct(B.igho_bautizados, B.igho_miembros)}% de los miembros de IGHO bautizados · ${pct(B.nuevos_bautizados, B.nuevos)}% de los ${B.nuevos} nuevos`],
+        ["Sirven", `<b>${pct(S.total, base)}%</b> (${S.total} de ${S.base}) · Kidz ${pct(S.kidz, base)}% · Anfitriones ${pct(S.anfitriones, base)}% · Arco Worship ${pct(S.worship, base)}% · Bienvenida ${pct(S.bienvenida, base)}% · Líderes IGHO ${pct(S.lideres_igho, base)}% · Apoyos ${pct(S.apoyos_igho, base)}%`],
+      ], ["130px"]);
+    }
+  }
+
   const cuerpo = `
-    <table style="border-collapse:collapse;width:100%;font-size:15px;margin-bottom:6px">
-      ${fila("Reunión", `<b>${esc(tipo)}</b> · ${fmtLargo(f)}${reu.hora ? ", " + hhmm(reu.hora) : ""}`)}
-      ${reu.lugar ? fila("Dónde", esc(reu.lugar)) : ""}
-      ${fila("Asistieron", asistieron.length ? `${asistieron.length}: ${esc(asistieron.join(", "))}` : "No se tomó asistencia")}
+    <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;font-size:15px">
+      ${fila("Fecha", `<b>${fmtLargo(f)}</b>${horario ? " · " + horario : ""}`)}
+      ${fila("Reunión", esc(tipo) + (reu.lugar ? " · " + esc(reu.lugar) : ""))}
+      ${fila("Asistieron", presentes.length ? `<b>${presentes.length}</b>: ${esc(presentes.map((x) => x.nombre).join(", "))}` : "No se tomó asistencia")}
+      ${faltaron.length ? fila("No vinieron", esc(faltaron.join(", "))) : ""}
     </table>
-    ${(bit || []).length ? h3("Cómo fue la reunión") + `<table style="border-collapse:collapse;width:100%;font-size:15px">${(bit || []).map((b) => `<tr>
-      <td style="padding:6px 12px 6px 0;color:#223382;font-weight:bold;white-space:nowrap;vertical-align:top">${h12(b.hora)}${b.hora_fin ? "–" + h12(b.hora_fin) : ""}</td>
-      <td style="padding:6px 0;vertical-align:top;border-bottom:1px solid #F4F1EC"><span style="color:#6b6f8f">${BIT[b.tipo] || ""}${b.tipo === "inicio" || b.tipo === "fin" ? "" : ":"}</span>
-        ${b.tipo === "decision" ? `<b>${parrafos(b.texto || "")}</b>` : b.tipo === "pendiente_hecho" ? `✓ ${esc(b.texto || "")}` : parrafos(b.texto || "")}</td></tr>`).join("")}</table>` : ""}
-    ${h3(`Decisiones (${(de.data || []).length})`)}${(de.data || []).length ? ul((de.data || []).map((d) => `${d.tema ? `<b>${esc(d.tema)}:</b> ` : ""}${parrafos(d.texto)}`)) : vacio}
-    ${h3(`Notas (${generales.length})`)}${generales.length ? ul(generales.map((n) => `${n.tema ? `<b>${esc(n.tema)}:</b> ` : ""}${parrafos(n.texto)}`)) : vacio}
-    ${h3(`Pendientes completados (${(tc.data || []).length})`)}${(tc.data || []).length ? ul((tc.data || []).map((t) => `✓ ${esc(t.descripcion)}${t.responsables ? ` <span style="color:#6b6f8f">— ${esc(t.responsables)}</span>` : ""}`)) : vacio}
-    ${h3(`Pendientes nuevos (${(tn.data || []).length})`)}${(tn.data || []).length ? ul((tn.data || []).map((t) => `${esc(t.descripcion)}${t.responsables ? ` <span style="color:#6b6f8f">— ${esc(t.responsables)}</span>` : ""}${t.vence ? ` · vence ${fmtCorto(t.vence)}` : ""}`)) : vacio}
-    ${deTareas.length ? h3("Avances en pendientes") + ul(deTareas.map((n: any) => `${esc(n.texto)} <span style="color:#6b6f8f">(sobre: ${esc(n.consejo_tareas?.descripcion || "")})</span>`)) : ""}
-    ${(at.data || []).length ? h3("Temas tratados") + ul((at.data || []).map((a) => `${esc(a.titulo)}${a.categoria && a.categoria !== "tema" ? ` <span style="color:#6b6f8f">· ${CAT[a.categoria]}</span>` : ""}`)) : ""}`;
-  return { asunto, html: plantilla(asunto, cuerpo), asistieron };
+    ${barra("⚠ ALERTAS DE IGHO", "#B42318")}${alertas}
+    ${barra("INFORME FINANCIERO")}${finanzas}
+    ${barra(`DECISIONES (${decisiones.length})`)}${decisiones.length ? tabla(["Hora", "Decisión"], decisiones, ["70px"]) : nada()}
+    ${barra(`TAREAS (${tareas.length})`)}${tareas.length ? tabla(["Hora", "Tarea · responsable", "Vence"], tareas, ["70px", "", "80px"]) : nada()}
+    ${barra(`TEMAS CONVERSADOS (${temas.length})`)}${temas.length ? tabla(["Hora", "Nota"], temas, ["70px"]) : nada()}
+    ${hechos.length ? barra(`PENDIENTES COMPLETADOS (${hechos.length})`) + tabla(["Hora", "Pendiente"], hechos, ["70px"]) : ""}
+    ${informe}`;
+  return { asunto, html: plantilla(asunto, cuerpo), asistieron: presentes.map((x) => x.nombre) };
 }
 async function enviarActa(fecha: string) {
   const reu = await reunionDe(fecha);
   const a = await armarActa(reu);
+  const adjuntos: Adjunto[] = [];
+  if ((reu as any).finanzas_archivo) {
+    const { data: blob, error } = await admin.storage.from("consejo").download((reu as any).finanzas_archivo);
+    if (error) throw new Error("No se pudo adjuntar el informe financiero: " + error.message);
+    adjuntos.push({ filename: (reu as any).finanzas_nombre || "Informe financiero", content: new Uint8Array(await blob.arrayBuffer()), contentType: blob.type || undefined });
+  }
   const dest = await destinatarios(["consejo"], []);
-  const n = dest.length ? await enviar(dest, a.asunto, a.html) : 0;
+  const n = dest.length ? await enviar(dest, a.asunto, a.html, adjuntos) : 0;
   const { _nueva, ...row } = reu as any;
   await admin.from("consejo_reuniones").upsert({ ...row, terminada_en: row.terminada_en || new Date().toISOString(), acta_enviada_en: new Date().toISOString() }, { onConflict: "fecha" });
   await registrar("acta", a.asunto, n);
@@ -311,7 +414,8 @@ Deno.serve(async (req) => {
       if (!reu) return resp({ error: "No hay reunión agendada ni horario habitual" }, 400);
       if (body.accion === "brief_enviar") return resp(await enviarBrief(reu, true));
       const b = await armarBrief(reu);
-      const dest = reu.invitados?.length ? await destinatarios([], reu.invitados) : await destinatarios(["consejo"], []);
+      const invIds = await invitadosDe(reu);
+      const dest = invIds ? await destinatarios([], invIds) : await destinatarios(["consejo"], []);
       return resp({ ...b, para: dest.map((d) => d.nombre), fecha: reu.fecha });
     }
     if (body.accion === "acta_vista" || body.accion === "acta_enviar") {

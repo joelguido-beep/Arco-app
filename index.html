@@ -535,6 +535,76 @@
   .chk-l { display: flex; align-items: center; gap: 8px; font-weight: 400; margin: 10px 0; } .chk-l input { width: auto; margin: 0; }
   .ag-vista { width: min(680px, 100%); max-height: 92vh; display: flex; flex-direction: column; }
   .ag-vista iframe { width: 100%; flex: 1; min-height: 60vh; border: 1px solid var(--line); background: #F4F1EC; margin-top: 10px; }
+  /* ---------- Reunión del Consejo v2: próxima reunión, temas en vivo, informe de 3 meses ---------- */
+  .prox-reu { border-left: 6px solid var(--habanero); }
+  .pr-campos { display: grid; grid-template-columns: 1.1fr .7fr 1.3fr 1fr; gap: 10px; margin-top: 6px; }
+  .pr-campos input, .pr-campos select, .prox-reu > input { margin: 0; background: var(--bg); }
+  .inv-sub { text-transform: none; letter-spacing: 0; font-weight: 500; } .inv-g.sm { font-size: 11px; margin-top: 8px; }
+  .inv-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
+  .inv-chip { display: inline-flex; align-items: center; gap: 8px; width: auto; margin: 0; padding: 7px 13px 7px 8px; border-radius: 20px; font-size: 14px;
+              background: var(--bg); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
+  .inv-chip .c { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--ink-2); display: grid; place-items: center; font-size: 11px; font-weight: 700; flex: none; }
+  .inv-chip.on { background: var(--royal); color: var(--luster); box-shadow: none; } .inv-chip.on .c { background: var(--habanero); border-color: var(--habanero); color: var(--depths); }
+  .inv-chip small { opacity: .7; } .inv-chip.mas { box-shadow: none; border: 1.5px dashed var(--ink-2); padding-left: 13px; }
+  .inv-chip.grp .c { border-color: var(--royal); color: var(--royal); }
+  .pr-sum { display: flex; align-items: center; gap: 10px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); flex-wrap: wrap; }
+  .pr-sum .pr-res { flex: 1; color: var(--ink-2); font-size: 15px; min-width: 200px; } .pr-sum .pr-res b { color: var(--ink); }
+  .pr-sum button { width: auto; margin: 0; } .pr-sum .pr-env { background: var(--habanero); color: var(--depths); padding: 12px 18px; }
+  .ag-nuevo { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center; margin-bottom: 8px; }
+  .ag-nuevo input { margin: 0; } .ag-nuevo .seg { margin: 0; } .ag-nuevo .seg button { flex: none; padding: 9px 12px; } .ag-nuevo .tb-btn { margin: 0; width: auto; }
+  .ag-cat.c-nota { background: var(--tan); color: var(--depths); }
+  .rr-live { display: flex; align-items: center; justify-content: space-between; gap: 16px; background: var(--depths); color: var(--luster); padding: 16px 22px; margin-bottom: 16px; flex-wrap: wrap; }
+  .rr-t { font-size: 18px; font-weight: 600; } .rr-s { font-size: 14px; opacity: .8; margin-top: 3px; }
+  .rr-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #3DDC84; margin-right: 8px; animation: rrp 1.6s infinite; }
+  @keyframes rrp { 50% { opacity: .35; } }
+  .rr-fl { display: inline; font-size: 13px; font-weight: 400; margin: 0; } .rr-fl input { width: auto; display: inline-block; margin: 0 0 0 4px; padding: 3px 6px; font-size: 13px; background: rgba(255,255,255,.12); color: inherit; color-scheme: dark; }
+  .rr-der { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .rr-clk { font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .rr-hi { width: 110px; margin: 0; padding: 10px; background: rgba(255,255,255,.12); color: var(--luster); color-scheme: dark; }
+  .rr-ini { width: auto; margin: 0; padding: 12px 18px; background: #3DDC84; color: var(--depths); }
+  .rr-inf { background: var(--habanero); color: var(--depths); font-weight: 600; padding: 12px 18px; border-radius: 4px; } .rr-inf.on { background: var(--luster); }
+  .rr-g3 { display: grid; grid-template-columns: 250px minmax(0, 1fr) 310px; gap: 16px; align-items: start; }
+  .rr-col > .tb-panel { margin-bottom: 16px; }
+  .rr-att { padding: 9px 10px; margin-bottom: 6px; font-size: 15px; gap: 10px; } .rr-att .rr-n { flex: 1; } .rr-att .rr-hh { font-size: 12px; color: var(--ink-2); }
+  .rr-att.on .dot2 { background: var(--royal); border-color: var(--royal); color: #fff; }
+  .rr-cnt { margin-top: 8px; font-size: 15px; } .rr-sum { margin: 4px 0 6px; font-size: 15px; line-height: 1.5; }
+  .rt-card { border: 1px solid var(--line); border-left: 5px solid var(--line); padding: 14px 16px; margin-top: 12px; background: var(--surface); }
+  .rt-card.wait { cursor: pointer; } .rt-card.wait:hover { border-color: var(--ink-2); }
+  .rt-card.done { border-left-color: #1E7B4F; } .rt-card.open { border-left-color: var(--habanero); }
+  .rt-h { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; } .rt-ti { font-size: 17px; font-weight: 600; line-height: 1.3; }
+  .rt-box { background: var(--bg); padding: 10px 13px; margin-top: 10px; font-size: 15px; line-height: 1.45; border-radius: 4px; } .rt-box.ph { color: var(--ink-2); }
+  .rt-l { margin: 12px 0 6px 2px; font-size: 12px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; color: var(--ink-2); }
+  .rt-card textarea.rt-x, .rt-card input.rt-x, #rt-nt { background: var(--bg); margin-bottom: 0; }
+  .rt-seg { display: inline-flex; gap: 0; margin: 0; } .rt-seg button { flex: none; padding: 7px 14px; border-radius: 0; }
+  .rt-seg .s-tarea.on, #rt-nc button.on, #ag-cat button.on { background: var(--royal); color: var(--luster); }
+  .rt-seg .s-tarea.on { background: var(--aster); color: var(--depths); } .rt-seg .s-decision.on { background: var(--royal); color: var(--luster); } .rt-seg .s-nota.on { background: var(--tan); color: var(--depths); }
+  .rt-pie { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 12px; flex-wrap: wrap; } .rt-acc { display: flex; gap: 8px; margin-left: auto; } .rt-acc button { margin: 0; }
+  .rt-ok { font-size: 13px; font-weight: 600; color: #1E7B4F; } .rt-bor { font-size: 13px; font-weight: 600; color: var(--warn); } .rt-est { white-space: nowrap; }
+  .rt-mas { width: 100%; margin-top: 12px; padding: 14px; background: transparent; border: 1.5px dashed var(--ink-2); color: var(--ink-2); font-size: 15px; border-radius: 4px; }
+  #rt-nc { margin: 10px 0 0; display: inline-flex; } #rt-nc button { flex: none; padding: 7px 14px; }
+  .bt-x .ag-cat { display: inline-block; font-size: 10px; padding: 3px 6px; margin: 0 4px 0 0; vertical-align: 1px; }
+  .fz-sube { display: block; text-align: center; border: 1.5px dashed var(--ink-2); padding: 12px; margin: 8px 0 12px; cursor: pointer; font-weight: 500; border-radius: 4px; }
+  .fz-arch { display: flex; gap: 12px; align-items: center; background: var(--bg); padding: 10px 12px; margin: 8px 0 12px; } .fz-arch span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .inf3 { margin-bottom: 16px; }
+  .inf-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; font-size: 19px; }
+  .inf-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .inf-k { background: var(--surface); padding: 16px 18px; border-top: 5px solid var(--royal); } .inf-k.k2 { border-color: var(--aster); } .inf-k.k3 { border-color: var(--habanero); } .inf-k.k4 { border-color: var(--tan); }
+  .inf-k .n { font-size: 34px; font-weight: 600; line-height: 1; } .inf-k .n small { font-size: 15px; margin-left: 6px; } .inf-k .n small.up { color: #1E7B4F; } .inf-k .n small.down { color: var(--coral); }
+  .inf-k .t { font-size: 14px; font-weight: 600; margin-top: 6px; } .inf-k .s { font-size: 13px; color: var(--ink-2); margin-top: 2px; }
+  .inf-g2 { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 16px; } .inf-g2.b { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .inf-g2 .tb-panel { margin-bottom: 16px; } .inf-g2 h3 { margin-bottom: 4px; }
+  .inf-svg { width: 100%; height: auto; display: block; font-family: inherit; }
+  .inf-svg .g { stroke: var(--surface-2); } .inf-svg .ax { font-size: 12px; fill: var(--ink-2); } .inf-svg .lb { font-size: 13px; font-weight: 600; fill: var(--ink); }
+  .inf-svg .area { fill: var(--royal); opacity: .08; } .inf-svg .ln { fill: none; stroke: var(--royal); stroke-width: 2.5; } .inf-svg .pt { fill: var(--royal); } .inf-svg .ibar { fill: var(--royal); }
+  .inf-leg { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--ink-2); margin-top: 6px; } .inf-leg b { color: var(--ink); }
+  .inf-hb { display: grid; grid-template-columns: 160px 1fr 56px 34px; gap: 10px; align-items: center; padding: 6px 0; font-size: 15px; }
+  .inf-hb .b { height: 14px; background: var(--surface-2); } .inf-hb .b div { height: 100%; background: var(--habanero); } .inf-hb > b { text-align: right; } .inf-hb small { color: var(--ink-2); text-align: right; }
+  .inf-hb.tot { border-top: 1px solid var(--line); margin-top: 6px; padding-top: 10px; } .inf-hb.tot .b div { background: var(--royal); }
+  .inf-tb { width: 100%; border-collapse: collapse; font-size: 15px; } .inf-tb th { text-align: left; font-size: 12px; letter-spacing: .5px; text-transform: uppercase; color: var(--ink-2); padding: 6px 4px; border-bottom: 2px solid var(--line); }
+  .inf-tb td { padding: 9px 4px; border-bottom: 1px solid var(--surface-2); } .inf-tb .r { text-align: right; }
+  .inf-don { display: flex; gap: 20px; align-items: center; font-size: 14px; line-height: 1.6; }
+  .inf-don .dg { fill: none; stroke: var(--surface-2); stroke-width: 6; } .inf-don .dv { fill: none; stroke: var(--habanero); stroke-width: 6; } .inf-don .dt { font-size: 8px; font-weight: 600; fill: var(--ink); }
+  @media (max-width: 1100px) { .rr-g3, .inf-g2, .inf-g2.b { grid-template-columns: 1fr; } .inf-kpis { grid-template-columns: 1fr 1fr; } .pr-campos { grid-template-columns: 1fr 1fr; } .ag-nuevo { grid-template-columns: 1fr; } }
   /* ---------- Calendario ---------- */
   .cal-g { grid-template-columns: minmax(0, 1.6fr) minmax(320px, 1fr); }
   .cal-nav { display: flex; align-items: center; gap: 8px; } .cal-nav h3 { min-width: 200px; text-align: center; } .cal-nav .tb-pill { padding: 8px 14px; }
@@ -7711,16 +7781,19 @@ function csActa() {
 }
 
 
-// ---- Reunión del Consejo → Agenda: qué se trata en la próxima reunión (Tarea / Decisión / Reporte) ----
-const AG_CAT = [["tema", "Tema"], ["tarea", "Tarea"], ["decision", "Decisión"], ["reporte", "Reporte"]];
-const AG_CAT_N = Object.fromEntries(AG_CAT);
+// ---- Reunión del Consejo → Esta semana: próxima reunión (invitados, fecha, hora, lugar) y temas (Tarea / Decisión / Nota) ----
+const AG_CAT = [["tarea", "Tarea"], ["decision", "Decisión"], ["nota", "Nota"]];
+const AG_CAT_N = { tarea: "Tarea", decision: "Decisión", nota: "Nota", tema: "Tema", reporte: "Reporte" };
 const AG_TIPOS = [["Consejo", "Consejo"], ["Consejo ampliado", "Consejo ampliado"], ["No hay reunión", "No hay reunión esta semana"]];
 const DIAS_SEM = [["1", "Lunes"], ["2", "Martes"], ["3", "Miércoles"], ["4", "Jueves"], ["5", "Viernes"], ["6", "Sábado"], ["0", "Domingo"]];
-const ag = { cat: "tema", ver: "pendiente", editaReu: false, editaCfg: false, editaInv: false };
+const ag = { cat: "tarea", ver: "pendiente", editaCfg: false, prox: null, mas: false, grupos: false };
 const PASTORAL = [["fallecimiento", "🕊️ Fallecimiento"], ["hospitalizacion", "🏥 Hospitalización"], ["celebracion", "🎉 Celebración"], ["otro", "🙏 Otro"]];
 const PASTORAL_N = Object.fromEntries(PASTORAL);
 // Miércoles de la semana de la reunión (el mismo día o antes): ese día a las 8:00 sale el brief
 const miercolesDe = (f) => sumarDias(f, -((fromYmd(f).getDay() - 3 + 7) % 7));
+const esTercerMiercoles = (f) => { const d = fromYmd(f); return d.getDay() === 3 && d.getDate() >= 15 && d.getDate() <= 21; };
+// Tipo del resultado de un tema: los antiguos «Tema» y «Reporte» se tratan como Nota
+const tipoDe = (a) => a.res_tipo || (["tarea", "decision", "nota"].includes(a.categoria) ? a.categoria : "nota");
 
 async function cargarAgenda() {
   const hoy = ymd(new Date());
@@ -7735,7 +7808,7 @@ async function cargarAgenda() {
   const err = a.error || r.error || c.error; if (err) throw err;
   cs.ag = { items: a.data || [], reuniones: r.data || [], cfg: c.data || {}, eventos: (e.data || []).filter((x) => x.fecha >= hoy), pastoral: pa.error ? null : pa.data, invitables: inv.error ? [] : inv.data || [] };
 }
-// Próxima reunión: la que está agendada desde hoy, o la del horario habitual
+// Próxima reunión: la agendada desde hoy, o la del horario habitual, o el próximo miércoles (con la hora y el lugar de la última)
 function proximaReunion() {
   const hoy = ymd(new Date()), d = cs.ag;
   const r = d.reuniones.find((x) => x.fecha >= hoy);
@@ -7743,7 +7816,16 @@ function proximaReunion() {
   if (d.cfg.dia_semana != null) { f = hoy; while (fromYmd(f).getDay() !== d.cfg.dia_semana) f = sumarDias(f, 1); }
   if (r && (!f || r.fecha <= f)) return { ...r, agendada: true };
   if (f) return { fecha: f, tipo: d.cfg.tipo || "Consejo", hora: d.cfg.hora, lugar: d.cfg.lugar, notas: null, agendada: false };
-  return r ? { ...r, agendada: true } : null;
+  if (r) return { ...r, agendada: true };
+  const ult = [...d.reuniones].reverse().find((x) => x.tipo !== "No hay reunión");
+  let w = hoy; while (fromYmd(w).getDay() !== 3) w = sumarDias(w, 1);
+  return { fecha: w, tipo: "Consejo", hora: ult?.hora || "19:00", lugar: ult?.lugar || null, notas: null, agendada: false };
+}
+// Invitados por defecto: el Consejo semanal; el tercer miércoles (o Consejo ampliado) también el ampliado
+function invitadosPorDefecto(fecha, tipo) {
+  const c = cs.ag.cfg, sem = c.semanales || [], men = c.mensuales || [];
+  if (!sem.length) return cs.ag.invitables.filter((x) => x.grupo === "Consejo").map((x) => x.persona_id);
+  return tipo === "Consejo ampliado" || esTercerMiercoles(fecha) ? [...new Set([...sem, ...men])] : [...sem];
 }
 
 async function csAgenda() {
@@ -7753,101 +7835,121 @@ async function csAgenda() {
     try { await cargarAgenda(); } catch (e) { body.innerHTML = `<div class="soon">No se pudo cargar. ${esc(e.message)}<br><br>¿Ya se ejecutaron 31_calendario_correo.sql y 35_brief_consejo.sql?</div>`; return; }
   }
   const hoy = ymd(new Date()), d = cs.ag, reu = proximaReunion();
-  const hasta = reu?.fecha || sumarDias(hoy, 7);
+  // Lo que se está editando arriba (no se pierde al tocar nombres)
+  if (!ag.prox || ag.prox.base !== reu.fecha) {
+    ag.prox = { base: reu.fecha, fecha: reu.fecha, hora: (reu.hora || "").slice(0, 5), lugar: reu.lugar || "", tipo: reu.tipo || "Consejo", notas: reu.notas || "",
+      sel: new Set(reu.invitados?.length ? reu.invitados : invitadosPorDefecto(reu.fecha, reu.tipo)), cambio: false };
+  }
+  const P = ag.prox;
+  const hasta = reu.fecha;
   const lista = d.items.filter((a) => a.estado === ag.ver && (ag.ver !== "pendiente" || !a.reunion_fecha || a.reunion_fecha <= hasta));
   const despues = ag.ver === "pendiente" ? d.items.filter((a) => a.estado === "pendiente" && a.reunion_fecha && a.reunion_fecha > hasta) : [];
   const vencen = cs.d.tareas.filter((t) => !t.completado && !t.descartada_en && t.vence && t.vence <= hasta).sort((a, b) => (a.vence < b.vence ? -1 : 1));
-  // El brief de esta reunión sale el miércoles de su semana; anuncia lo que se anuncia los 2 domingos siguientes
-  const wBrief = reu ? miercolesDe(reu.fecha) : null, dom1 = wBrief ? sumarDias(wBrief, 4) : null, dom2 = wBrief ? sumarDias(wBrief, 11) : null;
-  const anunciar = dom1 ? d.eventos.filter((e) => domingosAntes(e.fecha)[0] === dom1) : [];
+  const wBrief = miercolesDe(reu.fecha), dom1 = sumarDias(wBrief, 4), dom2 = sumarDias(wBrief, 11);
+  const anunciar = d.eventos.filter((e) => domingosAntes(e.fecha)[0] === dom1);
   const abiertas = cs.d.tareas.filter((t) => !t.completado && !t.descartada_en);
-  const invIds = reu?.invitados?.length ? reu.invitados : null;
-  const porId = new Map(d.invitables.map((x) => [x.persona_id, x]));
-  const invitados = invIds ? invIds.map((id) => porId.get(id) || { persona_id: id, nombre: "(otra persona)", tiene_correo: true }) : d.invitables.filter((x) => x.grupo === "Consejo");
-  const pastoral = (d.pastoral || []).filter((x) => reu && x.reunion_fecha === reu.fecha);
-  const enviado = reu?.resumen_enviado_en;
+  const pastoral = (d.pastoral || []).filter((x) => x.reunion_fecha === reu.fecha);
+  const enviado = reu.resumen_enviado_en;
   const cfg = d.cfg, diaCfg = cfg.dia_semana != null ? DIAS_SEM.find(([v]) => +v === cfg.dia_semana)?.[1] : null;
-  const ahora = new Date(), salida = wBrief ? new Date(`${wBrief}T08:00:00`) : null;
-  const estadoBrief = !reu ? "" : reu.tipo === "No hay reunión" ? "Esta semana no hay reunión: no sale el brief."
-    : enviado ? `✉ Brief enviado el ${fmtCorta.format(new Date(enviado))} a las ${fmtHora.format(new Date(enviado))}. Lo que cambies ahora ya no llega.`
-    : cfg.brief_miercoles === false ? "El envío automático está apagado (Horario habitual)."
-    : salida < ahora ? "El miércoles ya pasó y no se envió: usa «Enviarlo ahora»." : `Se envía el ${largo(wBrief).toLowerCase()} a las 8:00. Puedes editarlo hasta entonces.`;
+  const ahora = new Date(), salida = new Date(`${wBrief}T08:00:00`);
+  const estadoBrief = reu.tipo === "No hay reunión" ? "Esta semana no hay reunión: no sale el brief."
+    : enviado ? `✉ Invitación (brief) enviada el ${fmtCorta.format(new Date(enviado))} a las ${fmtHora.format(new Date(enviado))}.`
+    : cfg.brief_miercoles === false || !reu.agendada && cfg.dia_semana == null ? "La invitación sale cuando toques «Guardar y enviar invitación»."
+    : salida < ahora ? "El miércoles ya pasó y no se envió: usa «Guardar y enviar invitación»." : `La invitación (brief) sale sola el ${largo(wBrief).toLowerCase()} a las 8:00.`;
+  // Grupos de invitados
+  const porId = new Map(d.invitables.map((x) => [x.persona_id, x]));
+  const consejo = d.invitables.filter((x) => x.grupo === "Consejo");
+  const sem = new Set(cfg.semanales || []), men = new Set(cfg.mensuales || []);
+  const gSem = consejo.filter((x) => sem.has(x.persona_id)), gMen = consejo.filter((x) => men.has(x.persona_id)), gOtros = consejo.filter((x) => !sem.has(x.persona_id) && !men.has(x.persona_id));
+  const otros = d.invitables.filter((x) => x.grupo !== "Consejo");
+  const extraSel = [...P.sel].filter((id) => !consejo.some((x) => x.persona_id === id));
+  const chip = (x) => ag.grupos
+    ? `<button type="button" class="inv-chip grp" data-grp="${x.persona_id}"><span class="c">${sem.has(x.persona_id) ? "S" : men.has(x.persona_id) ? "A" : "–"}</span>${esc(x.nombre)}</button>`
+    : `<button type="button" class="inv-chip ${P.sel.has(x.persona_id) ? "on" : ""}" data-inv="${x.persona_id}" title="${x.tiene_correo ? "" : "Sin correo guardado"}"><span class="c">${P.sel.has(x.persona_id) ? "✓" : ""}</span>${esc(x.nombre)}${x.tiene_correo ? "" : ' <small>✉̸</small>'}</button>`;
+  const ampHoy = P.tipo === "Consejo ampliado" || esTercerMiercoles(P.fecha);
+  const resumenProx = () => `<b>${P.sel.size} invitado${P.sel.size === 1 ? "" : "s"}</b> · ${P.fecha ? fmtCorta.format(fromYmd(P.fecha)) : "sin fecha"}${P.hora ? " · " + h12(P.hora) : ""}${P.lugar ? " · " + esc(P.lugar) : ""}`;
   const item = (a) => `<div class="cs-t ag-it ${a.estado !== "pendiente" ? "hecha" : ""}">
-      <span class="ag-cat c-${a.categoria}">${AG_CAT_N[a.categoria]}</span>
+      <span class="ag-cat c-${a.categoria}">${AG_CAT_N[a.categoria] || a.categoria}</span>
       <div class="cs-main"><div class="cs-d">${esc(a.titulo)}</div>
         <div class="muted">${a.quien ? `<b class="cs-resp">${esc(a.quien)}</b> · ` : ""}${a.reunion_fecha ? "para el " + fmtCorta.format(fromYmd(a.reunion_fecha)) : "próxima reunión"} · ${esc(a.creado_por_nombre || "")}${a.tratado_en ? ` · ${a.estado === "tratado" ? "tratado" : "ya no aplica"} ${fmtCorta.format(fromYmd(a.tratado_en))}` : ""}</div>
-        ${a.detalle ? `<div class="cs-nota">${esc(a.detalle).replace(/\n/g, "<br>")}</div>` : ""}</div>
+        ${a.detalle ? `<div class="cs-nota">${esc(a.detalle).replace(/\n/g, "<br>")}</div>` : ""}
+        ${a.estado === "tratado" && a.resultado ? `<div class="cs-nota"><b>${AG_CAT_N[tipoDe(a)]}:</b> ${esc(a.resultado)}</div>` : ""}</div>
       <div class="cs-acc">${a.estado === "pendiente"
-        ? `<button class="btn-sec mini" data-ag-ok="${a.id}">${a.categoria === "decision" ? "✓ Decidido" : "✓ Tratado"}</button><button class="btn-sec mini" data-ag-sig="${a.id}">A la siguiente</button><button class="btn-sec mini" data-ag-no="${a.id}">Ya no aplica</button>`
+        ? `<button class="btn-sec mini" data-ag-sig="${a.id}">A la siguiente</button><button class="btn-sec mini" data-ag-no="${a.id}">Ya no aplica</button>`
         : `<button class="btn-sec mini" data-ag-re="${a.id}">Volver a la agenda</button>`}</div></div>`;
   body.innerHTML = `<div class="tb-g2">
     <div>
-      <div class="tb-panel cs-add">
-        <div class="tb-ph"><h3>${reu ? `${esc(reu.tipo)} · ${largo(reu.fecha)}${reu.hora ? ", " + reu.hora.slice(0, 5) : ""}` : "Próxima reunión: sin fecha"}</h3>
-          <button class="link" id="ag-er">${ag.editaReu ? "Cerrar" : "Cambiar"}</button></div>
-        <div class="muted">${reu?.lugar ? esc(reu.lugar) + " · " : ""}${reu ? (reu.agendada ? "Agendada" : "Según el horario habitual") : "Pon el horario habitual o agenda la reunión."}</div>
-        ${estadoBrief ? `<div class="cs-nota" style="margin-top:8px">${estadoBrief}</div>` : ""}
-        ${reu?.notas ? `<div class="cs-nota" style="margin-top:8px">${esc(reu.notas)}</div>` : ""}
-        ${ag.editaReu ? `<div class="ag-form">
-          <div class="two"><div><label>Fecha</label><input type="date" id="ar-f" value="${esc(reu?.fecha || hoy)}"></div><div><label>Tipo de reunión</label><select id="ar-t">${opciones(AG_TIPOS, reu?.tipo || "Consejo")}</select></div></div>
-          <div class="two"><div><label>Hora</label><input type="time" id="ar-h" value="${esc((reu?.hora || "").slice(0, 5))}"></div><div><label>Lugar</label><input id="ar-l" value="${esc(reu?.lugar || "")}" autocomplete="off"></div></div>
-          <label>Nota corta para el correo (opcional)</label><textarea id="ar-n" rows="2" placeholder="Ej.: Traer la Biblia y el manual de liderazgo">${esc(reu?.notas || "")}</textarea>
-          <button class="btn-primary tb-btn" id="ar-ok">Guardar esta reunión</button><div class="ok" id="ar-msg"></div></div>` : ""}
+      <div class="tb-panel cs-add prox-reu">
+        <div class="tb-ph"><h3>Próxima reunión</h3><span class="muted">${reu.agendada ? "Agendada" : "Sin guardar todavía"}</span></div>
+        <div class="hint">Toca los nombres para invitar o quitar. Con fecha, hora y lugar, la invitación les llega por correo.</div>
+        <div class="pr-campos">
+          <div><label>Fecha</label><input type="date" id="pr-f" value="${esc(P.fecha)}"></div>
+          <div><label>Hora</label><input type="time" id="pr-h" value="${esc(P.hora)}"></div>
+          <div><label>Lugar</label><input id="pr-l" value="${esc(P.lugar)}" placeholder="Ej.: Arco Center" autocomplete="off"></div>
+          <div><label>Reunión</label><select id="pr-t">${opciones(AG_TIPOS, P.tipo)}</select></div>
+        </div>
+        ${P.tipo === "No hay reunión" ? "" : `
+        <div class="inv-g">Consejo semanal</div><div class="inv-wrap">${gSem.map(chip).join("") || '<span class="muted">Nadie marcado como semanal.</span>'}</div>
+        <div class="inv-g">Consejo ampliado <span class="inv-sub">· tercer miércoles del mes${ampHoy ? " ✓" : ""}</span></div><div class="inv-wrap">${gMen.map(chip).join("") || '<span class="muted">Nadie.</span>'}</div>
+        ${gOtros.length ? `<div class="inv-g">Otros del Consejo</div><div class="inv-wrap">${gOtros.map(chip).join("")}</div>` : ""}
+        ${ag.grupos ? `<div class="hint" style="margin-top:8px">Toca un nombre para cambiar su grupo: <b>S</b> semanal → <b>A</b> ampliado (tercer miércoles) → <b>–</b> ninguno. Se guarda solo.</div>` : `
+        <div class="inv-g">Otros invitados</div><div class="inv-wrap">${extraSel.map((id) => porId.get(id)).filter(Boolean).map(chip).join("")}
+          <button type="button" class="inv-chip mas" id="pr-mas">${ag.mas ? "Cerrar la lista" : "＋ Agregar a alguien"}</button></div>
+        ${ag.mas ? [...new Set(otros.map((x) => x.grupo))].map((g) => `<div class="inv-g sm">${esc(g)}</div><div class="inv-wrap">${otros.filter((x) => x.grupo === g && !P.sel.has(x.persona_id)).map(chip).join("") || '<span class="muted">Ya están todos.</span>'}</div>`).join("") : ""}`}
+        <button class="link" id="pr-grp" style="margin-top:10px">${ag.grupos ? "Listo" : "Cambiar quién es semanal o ampliado"}</button>`}
+        <label style="margin-top:14px">Nota corta para la invitación (opcional)</label><input id="pr-n" value="${esc(P.notas)}" placeholder="Ej.: Traer la Biblia y el manual de liderazgo" autocomplete="off">
+        <div class="pr-sum"><div class="pr-res" id="pr-res">${resumenProx()}</div>
+          <button class="btn-sec" id="pr-ok">Guardar</button><button class="btn-primary tb-btn pr-env" id="pr-env">Guardar y enviar invitación</button></div>
+        <div class="cs-nota" style="margin-top:10px">${estadoBrief}</div><div class="ok" id="pr-msg"></div>
       </div>
-      ${reu && reu.tipo !== "No hay reunión" ? `<div class="tb-panel cs-add"><div class="tb-ph"><h3>Invitados (${invitados.length})</h3><button class="link" id="ag-ei">${ag.editaInv ? "Cerrar" : "Cambiar"}</button></div>
-        <div class="muted">${invIds ? "Elegidos para esta reunión." : "Por defecto, el Consejo."} El brief les llega a quienes tienen correo.</div>
-        <div class="inv-chips">${invitados.map((x) => `<span class="${x.tiene_correo ? "" : "sin"}" title="${x.tiene_correo ? "" : "Sin correo"}">${esc(x.nombre)}${x.tiene_correo ? "" : " ✉̸"}</span>`).join("") || '<span class="sin">Nadie todavía</span>'}</div>
-        ${invitados.some((x) => !x.tiene_correo) ? `<div class="hint" style="margin-top:6px">✉̸ = sin correo. Se agrega en Administración → Correos.</div>` : ""}
-        ${ag.editaInv ? `<div class="ag-form" id="ag-inv">${[...new Set(d.invitables.map((x) => x.grupo))].map((g) => `<div class="inv-g">${esc(g)}</div>${d.invitables.filter((x) => x.grupo === g).map((x) => `<label class="chk-l"><input type="checkbox" value="${x.persona_id}" ${invitados.some((y) => y.persona_id === x.persona_id) ? "checked" : ""}> ${esc(x.nombre)}${x.tiene_correo ? "" : ' <span class="muted">(sin correo)</span>'}</label>`).join("")}`).join("")}
-          <button class="btn-primary tb-btn" id="ai-ok">Guardar invitados</button><div class="ok" id="ai-msg"></div></div>` : ""}</div>
+      <div class="tb-panel cs-add"><h3 style="margin-bottom:6px">Temas para conversar</h3>
+        <div class="hint">Lo que agregues aquí aparece en la pestaña «Reunión». Nota = algo que conversamos pero no es pendiente ni decisión final.</div>
+        <div class="ag-nuevo"><input id="ag-t" placeholder="${{ tarea: "Ej.: Calendario de clases de bienvenida", decision: "Ej.: ¿Hacemos bautizos en enero?", nota: "Ej.: Cómo nos fue en Navidad" }[ag.cat] || ""}" autocomplete="off">
+          <div class="seg small" id="ag-cat">${AG_CAT.map(([k, t]) => `<button type="button" class="${ag.cat === k ? "on" : ""}" data-c="${k}">${t}</button>`).join("")}</div>
+          <button class="btn-primary tb-btn" id="ag-add">Agregar</button></div>
+        <div class="two"><div><input id="ag-q" placeholder="Quién lo presenta (opcional)" autocomplete="off"></div>
+          <div><select id="ag-f">${opciones([["", "Próxima reunión"], ...d.reuniones.filter((x) => x.fecha > reu.fecha && x.tipo !== "No hay reunión").map((x) => [x.fecha, `${x.tipo} · ${fmtCorta.format(fromYmd(x.fecha))}`])], "")}</select></div></div>
+        <textarea id="ag-d" rows="2" placeholder="Detalle (opcional)"></textarea><div class="ok" id="ag-msg"></div>
+        <div class="tb-filtros" style="justify-content:flex-start;margin-top:12px">
+          ${[["pendiente", "Para tratar"], ["tratado", "Tratados"], ["descartado", "Ya no aplican"]].map(([k, t]) => `<button class="tb-pill ${ag.ver === k ? "on" : ""}" data-ver="${k}">${t}</button>`).join("")}</div>
+        ${ag.ver === "pendiente"
+          ? (lista.map(item).join("") || '<div class="muted" style="padding:10px 0">Nada todavía.</div>') + (despues.length ? `<h4 class="ag-h">Para reuniones más adelante (${despues.length})</h4>${despues.map(item).join("")}` : "")
+          : lista.slice().reverse().map(item).join("") || '<div class="muted" style="padding:10px 0">Nada aquí.</div>'}</div>
+      ${reu.tipo !== "No hay reunión" ? `
       <div class="tb-panel cs-add"><h3 style="margin-bottom:8px">Párrafo de la semana</h3>
-        <div class="hint">Algo que quieres que sepan o aprendan. Va cerca del inicio del brief, con el título que le pongas.</div>
+        <div class="hint">Algo que quieres que sepan o aprendan. Va cerca del inicio de la invitación, con el título que le pongas.</div>
         <input id="ag-rt" placeholder="Título (ej.: Para esta semana)" value="${esc(reu.reflexion_titulo || "")}" autocomplete="off">
-        <textarea id="ag-rx" rows="6" placeholder="Escribe el párrafo…">${esc(reu.reflexion || "")}</textarea>
+        <textarea id="ag-rx" rows="5" placeholder="Escribe el párrafo…">${esc(reu.reflexion || "")}</textarea>
         <button class="btn-primary tb-btn" id="ag-rx-ok">Guardar el párrafo</button><div class="ok" id="ag-rx-msg"></div></div>
       <div class="tb-panel cs-add"><h3 style="margin-bottom:8px">Palabra para el Consejo</h3>
-        <div class="hint">Un recordatorio bíblico de a qué hemos sido llamados, o un texto del manual de liderazgo. Va al inicio del brief.</div>
-        <textarea id="ag-msj" rows="6" placeholder="Escribe o pega el texto aquí…">${esc(reu.mensaje || "")}</textarea>
+        <div class="hint">Un recordatorio bíblico de a qué hemos sido llamados, o un texto del manual de liderazgo. Va al inicio de la invitación.</div>
+        <textarea id="ag-msj" rows="5" placeholder="Escribe o pega el texto aquí…">${esc(reu.mensaje || "")}</textarea>
         <button class="btn-primary tb-btn" id="ag-msj-ok">Guardar el mensaje</button><div class="ok" id="ag-msj-msg"></div></div>
       <div class="tb-panel cs-add"><h3 style="margin-bottom:8px">Cuidado pastoral</h3>
         ${d.pastoral === null ? '<div class="muted">Falta ejecutar 35_brief_consejo.sql.</div>' : `
         ${pastoral.map((x) => `<div class="past-it"><span>${PASTORAL_N[x.tipo] || ""}</span><span>${esc(x.texto)}</span><button class="x" data-pdel="${x.id}" aria-label="Quitar">×</button></div>`).join("") || '<div class="muted">Nada todavía.</div>'}
         <div class="two" style="margin-top:10px"><div><select id="ap-t">${opciones(PASTORAL, "hospitalizacion")}</select></div><div><input id="ap-x" placeholder="Quién y qué (ej.: Mamá de Ana, operada el lunes)" autocomplete="off"></div></div>
         <button class="btn-primary tb-btn" id="ap-ok">Agregar</button>`}</div>` : ""}
-      <div class="tb-panel cs-add"><h3 style="margin-bottom:12px">Temas para conversar</h3>
-        <div class="seg small" id="ag-cat">${AG_CAT.map(([k, t]) => `<button type="button" class="${ag.cat === k ? "on" : ""}" data-c="${k}">${t}</button>`).join("")}</div>
-        <input id="ag-t" placeholder="${{ tema: "Ej.: Cómo cuidamos a los nuevos en diciembre", tarea: "Ej.: Revisar el avance de la serie de Navidad", decision: "Ej.: ¿Hacemos bautizos en enero?", reporte: "Ej.: Reporte de Kidz del trimestre" }[ag.cat]}" autocomplete="off">
-        <div class="two"><div><input id="ag-q" placeholder="Quién lo presenta (opcional)" autocomplete="off"></div>
-          <div><select id="ag-f">${opciones([["", "Próxima reunión"], ...d.reuniones.filter((x) => x.fecha > (reu?.fecha || hoy) && x.tipo !== "No hay reunión").map((x) => [x.fecha, `${x.tipo} · ${fmtCorta.format(fromYmd(x.fecha))}`])], "")}</select></div></div>
-        <textarea id="ag-d" rows="2" placeholder="Detalle (opcional)"></textarea>
-        <button class="btn-primary tb-btn" id="ag-add">Agregar</button><div class="ok" id="ag-msg"></div></div>
-      <div class="tb-panel"><div class="tb-ph"><div class="tb-filtros" style="justify-content:flex-start">
-          ${[["pendiente", "Para tratar"], ["tratado", "Tratados"], ["descartado", "Ya no aplican"]].map(([k, t]) => `<button class="tb-pill ${ag.ver === k ? "on" : ""}" data-ver="${k}">${t}</button>`).join("")}</div></div>
-        ${ag.ver === "pendiente"
-          ? AG_CAT.map(([k, t]) => { const xs = lista.filter((a) => a.categoria === k); return xs.length || k === "tema" ? `<h4 class="ag-h">${{ tema: "Temas", tarea: "Tareas", decision: "Decisiones", reporte: "Reportes" }[k]} (${xs.length})</h4>${xs.map(item).join("") || '<div class="muted" style="padding:6px 0 12px">Nada todavía.</div>'}` : ""; }).join("")
-            + (despues.length ? `<h4 class="ag-h">Para reuniones más adelante (${despues.length})</h4>${despues.map(item).join("")}` : "")
-          : lista.slice().reverse().map(item).join("") || '<div class="muted">Nada aquí.</div>'}</div>
     </div>
     <div>
-      <div class="tb-panel cs-add"><h3 style="margin-bottom:8px">Brief del miércoles</h3>
-        <div class="hint">El miércoles a las 8:00 les llega a los invitados: dónde y a qué hora, el párrafo de la semana, la palabra para el Consejo, los temas, el cuidado pastoral, lo que hay que anunciar y los pendientes.</div>
+      <div class="tb-panel cs-add"><h3 style="margin-bottom:8px">Invitación (brief)</h3>
+        <div class="hint">Les llega a los invitados: dónde y a qué hora, el párrafo de la semana, la palabra para el Consejo, los temas, el cuidado pastoral, lo que hay que anunciar y los pendientes.</div>
         <button class="btn-sec" id="ag-vista" style="width:100%">Ver cómo queda el correo</button>
-        <button class="btn-sec" id="ag-env" style="width:100%;margin-top:8px">${enviado ? "Volver a enviarlo ahora" : "Enviarlo ahora"}</button>
         <button class="btn-sec" id="ag-prueba" style="width:100%;margin-top:8px">Enviarme un correo de prueba</button><div class="ok" id="ag-cmsg"></div>
         <div class="tb-ph" style="margin:16px 0 4px"><h4>Horario habitual</h4><button class="link" id="ag-ec">${ag.editaCfg ? "Cerrar" : "Cambiar"}</button></div>
-        <div class="muted">${diaCfg ? `${diaCfg}${cfg.hora ? " " + cfg.hora.slice(0, 5) : ""} · ${esc(cfg.tipo || "Consejo")}${cfg.lugar ? " · " + esc(cfg.lugar) : ""}` : "Sin horario habitual"} · brief del miércoles ${cfg.brief_miercoles === false ? "apagado" : "encendido"}</div>
+        <div class="muted">${diaCfg ? `${diaCfg}${cfg.hora ? " " + cfg.hora.slice(0, 5) : ""} · ${esc(cfg.tipo || "Consejo")}${cfg.lugar ? " · " + esc(cfg.lugar) : ""}` : "Sin horario habitual"} · invitación automática del miércoles ${cfg.brief_miercoles === false ? "apagada" : "encendida"}</div>
         ${ag.editaCfg ? `<div class="ag-form"><div class="two"><div><label>Día</label><select id="ac-d">${opciones([["", "—"], ...DIAS_SEM], cfg.dia_semana != null ? String(cfg.dia_semana) : "")}</select></div>
             <div><label>Hora</label><input type="time" id="ac-h" value="${esc((cfg.hora || "").slice(0, 5))}"></div></div>
           <div class="two"><div><label>Tipo</label><select id="ac-t">${opciones(AG_TIPOS.slice(0, 2), cfg.tipo || "Consejo")}</select></div><div><label>Lugar</label><input id="ac-l" value="${esc(cfg.lugar || "")}" autocomplete="off"></div></div>
-          <label class="chk-l"><input type="checkbox" id="ac-r" ${cfg.brief_miercoles === false ? "" : "checked"}> Enviar el brief cada miércoles a las 8:00</label>
+          <label class="chk-l"><input type="checkbox" id="ac-r" ${cfg.brief_miercoles === false ? "" : "checked"}> Enviar la invitación cada miércoles a las 8:00</label>
           <button class="btn-primary tb-btn" id="ac-ok">Guardar horario</button><div class="ok" id="ac-msg"></div></div>` : ""}
       </div>
       <div class="tb-panel cs-add"><h3 style="margin-bottom:8px">Pendientes (${abiertas.length})</h3>
-        <div class="hint">El brief lleva todos los pendientes abiertos. Estos vencen antes de la reunión:</div>
+        <div class="hint">La invitación lleva todos los pendientes abiertos. Estos vencen antes de la reunión:</div>
         ${vencen.map((t) => `<div class="li"><div><b>${esc(t.descripcion)}</b><div class="muted">${t.responsables ? esc(t.responsables) + " · " : ""}<span class="${t.vence < hoy ? "err" : ""}">${t.vence < hoy ? "venció" : "vence"} ${fmtCorta.format(fromYmd(t.vence))}</span></div></div></div>`).join("")
           || '<div class="muted">Ninguno vence antes de la reunión. Pon «Vence» al crear un pendiente.</div>'}</div>
       <div class="tb-panel"><h3 style="margin-bottom:8px">Del calendario</h3>
-        ${dom1 ? `<h4>Para anunciar los domingos ${fmtCorta.format(fromYmd(dom1))} y ${fmtCorta.format(fromYmd(dom2))}</h4>${anunciar.map((e) => `<div class="li"><span><b>${esc(e.titulo)}</b></span><span class="muted">${fmtCorta.format(fromYmd(e.fecha))}</span></div>`).join("") || '<div class="muted">Nada para anunciar esa semana.</div>'}` : ""}
+        <h4>Para anunciar los domingos ${fmtCorta.format(fromYmd(dom1))} y ${fmtCorta.format(fromYmd(dom2))}</h4>${anunciar.map((e) => `<div class="li"><span><b>${esc(e.titulo)}</b></span><span class="muted">${fmtCorta.format(fromYmd(e.fecha))}</span></div>`).join("") || '<div class="muted">Nada para anunciar esa semana.</div>'}
         <h4 style="margin-top:10px">Próximas semanas</h4>
         ${d.eventos.filter((e) => e.fecha <= sumarDias(hoy, 42)).map((e) => `<div class="li"><span><span class="cal-pt t-${e.tipo}"></span>${esc(e.titulo)}${e.responsable ? ` <span class="muted">· ${esc(e.responsable)}</span>` : ""}</span><span class="muted">${fmtCorta.format(fromYmd(e.fecha))}</span></div>`).join("") || '<div class="muted">Nada agendado.</div>'}
         <button class="link" id="ag-cal" style="margin-top:10px">Abrir el calendario →</button></div>
@@ -7855,31 +7957,86 @@ async function csAgenda() {
 
   const recargar = async () => { await cargarAgenda(); csAgenda(); };
   const upd = async (id, row) => { const { error } = await sb.from("consejo_agenda").update(row).eq("id", id); if (error) return alert(error.message); recargar(); };
-  $("ag-er").addEventListener("click", () => { ag.editaReu = !ag.editaReu; csAgenda(); });
-  $("ag-ec").addEventListener("click", () => { ag.editaCfg = !ag.editaCfg; csAgenda(); });
-  // Guarda algo de esta reunión (si aún no estaba agendada, la crea con el horario habitual)
+  // ---- Próxima reunión ----
+  const leeCampos = () => { P.fecha = $("pr-f").value; P.hora = $("pr-h").value; P.lugar = $("pr-l").value.trim(); P.tipo = $("pr-t").value; P.notas = $("pr-n").value.trim(); };
+  const pintaRes = () => { leeCampos(); $("pr-res").innerHTML = resumenProx(); };
+  ["pr-f", "pr-h", "pr-l", "pr-n"].forEach((id) => $(id).addEventListener("input", () => { P.cambio = true; pintaRes(); }));
+  $("pr-t").addEventListener("change", () => {
+    leeCampos(); P.cambio = true;
+    // Al pasar a «Consejo ampliado» se suman los del ampliado
+    if (P.tipo === "Consejo ampliado") (cfg.mensuales || []).forEach((id) => P.sel.add(id));
+    csAgenda();
+  });
+  $("pr-f").addEventListener("change", () => { leeCampos(); if (esTercerMiercoles(P.fecha)) { (cfg.mensuales || []).forEach((id) => P.sel.add(id)); csAgenda(); } });
+  body.querySelectorAll("[data-inv]").forEach((b) => b.addEventListener("click", () => {
+    leeCampos(); const id = b.dataset.inv, si = !P.sel.has(id); P.cambio = true;
+    if (si) P.sel.add(id); else P.sel.delete(id);
+    if (b.closest(".inv-wrap") && !consejo.some((x) => x.persona_id === id)) return csAgenda();   // otros invitados: se mueven de lista
+    b.classList.toggle("on", si); b.querySelector(".c").textContent = si ? "✓" : ""; pintaRes();
+  }));
+  $("pr-mas")?.addEventListener("click", () => { leeCampos(); ag.mas = !ag.mas; csAgenda(); });
+  $("pr-grp")?.addEventListener("click", () => { leeCampos(); ag.grupos = !ag.grupos; csAgenda(); });
+  body.querySelectorAll("[data-grp]").forEach((b) => b.addEventListener("click", async () => {
+    leeCampos(); const id = b.dataset.grp;
+    const s = new Set(cfg.semanales || []), m = new Set(cfg.mensuales || []);
+    if (s.has(id)) { s.delete(id); m.add(id); } else if (m.has(id)) m.delete(id); else s.add(id);
+    const { error } = await sb.from("consejo_config").update({ semanales: [...s], mensuales: [...m] }).eq("id", 1);
+    if (error) return alert(error.message + (/semanales/.test(error.message) ? " (falta ejecutar 38_reunion_consejo_v2.sql)" : ""));
+    cfg.semanales = [...s]; cfg.mensuales = [...m]; csAgenda();
+  }));
+  // Guarda la reunión; si cambió la fecha de una ya agendada, la mueve (con sus temas y cuidado pastoral)
+  const guardarProx = async () => {
+    leeCampos();
+    if (!P.fecha) throw new Error("Pon la fecha de la reunión.");
+    if (P.tipo !== "No hay reunión" && !P.sel.size) throw new Error("Invita al menos a una persona.");
+    const row = { fecha: P.fecha, tipo: P.tipo, hora: P.hora || null, lugar: P.lugar || null, notas: P.notas || null, invitados: P.tipo === "No hay reunión" ? null : [...P.sel] };
+    const ocupada = d.reuniones.some((x) => x.fecha === P.fecha);
+    if (reu.agendada && P.fecha !== reu.fecha && !ocupada) {
+      const { error } = await sb.from("consejo_reuniones").update(row).eq("fecha", reu.fecha); if (error) throw error;
+      await Promise.all([
+        sb.from("consejo_pastoral").update({ reunion_fecha: P.fecha }).eq("reunion_fecha", reu.fecha),
+        sb.from("consejo_agenda").update({ reunion_fecha: P.fecha }).eq("reunion_fecha", reu.fecha).eq("estado", "pendiente"),
+      ]);
+    } else {
+      const { error } = await sb.from("consejo_reuniones").upsert(row, { onConflict: "fecha" }); if (error) throw error;
+    }
+    ag.prox = null; await cargarAgenda();
+  };
+  const pmsg = (t, err) => { const m = $("pr-msg"); if (!m) return; m.classList.toggle("err", !!err); m.textContent = t; };
+  $("pr-ok").addEventListener("click", async () => {
+    $("pr-ok").disabled = true;
+    try { await guardarProx(); csAgenda(); pmsg("✓ Guardado"); } catch (e) { $("pr-ok").disabled = false; pmsg(e.message, true); }
+  });
+  $("pr-env").addEventListener("click", async () => {
+    leeCampos();
+    if (P.tipo === "No hay reunión") return pmsg("Esta semana no hay reunión: no hay invitación que enviar.", true);
+    if (!confirm(`¿Guardar y enviar ahora la invitación a ${P.sel.size} persona(s)?${enviado ? "\n(Ya se había enviado una vez.)" : ""}`)) return;
+    $("pr-env").disabled = true; pmsg("Enviando…");
+    try {
+      const f = P.fecha; await guardarProx();
+      const r = await llamarCorreo({ accion: "brief_enviar", fecha: f }); await cargarAgenda(); csAgenda();
+      pmsg(r.nota || `✓ Invitación enviada a ${r.enviados} persona(s).`);
+    } catch (e) { $("pr-env").disabled = false; pmsg(e.message, true); }
+  });
+  // Guarda algo de esta reunión (si aún no estaba agendada, la crea)
   const guardarReu = async (campos) => {
     const { agendada, ...base } = reu;
-    return sb.from("consejo_reuniones").upsert({ fecha: base.fecha, tipo: base.tipo || "Consejo", hora: base.hora || null, lugar: base.lugar || null, notas: base.notas || null, ...campos }, { onConflict: "fecha" });
+    const r = await sb.from("consejo_reuniones").upsert({ fecha: base.fecha, tipo: base.tipo || "Consejo", hora: base.hora || null, lugar: base.lugar || null, notas: base.notas || null,
+      invitados: base.invitados?.length ? base.invitados : [...P.sel], ...campos }, { onConflict: "fecha" });
+    if (!r.error && !agendada) { reu.agendada = true; d.reuniones.push({ ...base, ...campos }); }
+    return r;
   };
-  $("ag-ei")?.addEventListener("click", () => { ag.editaInv = !ag.editaInv; csAgenda(); });
-  $("ai-ok")?.addEventListener("click", async () => {
-    const ids = [...$("ag-inv").querySelectorAll("input:checked")].map((x) => x.value);
-    if (!ids.length) { $("ai-msg").classList.add("err"); return ($("ai-msg").textContent = "Marca al menos una persona."); }
-    const { error } = await guardarReu({ invitados: ids });
-    if (error) { $("ai-msg").classList.add("err"); return ($("ai-msg").textContent = error.message + (/invitados/.test(error.message) ? " (falta ejecutar 35_brief_consejo.sql)" : "")); }
-    ag.editaInv = false; recargar();
-  });
+  $("ag-ec").addEventListener("click", () => { ag.editaCfg = !ag.editaCfg; csAgenda(); });
   $("ag-msj-ok")?.addEventListener("click", async () => {
     const { error } = await guardarReu({ mensaje: $("ag-msj").value.trim() || null });
     const m = $("ag-msj-msg"); m.classList.toggle("err", !!error); m.textContent = error ? error.message : "✓ Guardado";
-    if (!error) { const r = d.reuniones.find((x) => x.fecha === reu.fecha); if (r) r.mensaje = $("ag-msj").value.trim() || null; else d.reuniones.push({ ...reu, mensaje: $("ag-msj").value.trim() || null }); }
+    if (!error) { const r = d.reuniones.find((x) => x.fecha === reu.fecha); if (r) r.mensaje = $("ag-msj").value.trim() || null; }
   });
   $("ag-rx-ok")?.addEventListener("click", async () => {
     const campos = { reflexion_titulo: $("ag-rt").value.trim() || null, reflexion: $("ag-rx").value.trim() || null };
     const { error } = await guardarReu(campos);
-    const m = $("ag-rx-msg"); m.classList.toggle("err", !!error); m.textContent = error ? error.message + (/reflexion/.test(error.message) ? " (falta ejecutar 36_bitacora_reflexion.sql)" : "") : "✓ Guardado";
-    if (!error) { const r = d.reuniones.find((x) => x.fecha === reu.fecha); if (r) Object.assign(r, campos); else d.reuniones.push({ ...reu, ...campos }); }
+    const m = $("ag-rx-msg"); m.classList.toggle("err", !!error); m.textContent = error ? error.message : "✓ Guardado";
+    if (!error) { const r = d.reuniones.find((x) => x.fecha === reu.fecha); if (r) Object.assign(r, campos); }
   });
   $("ap-ok")?.addEventListener("click", async () => {
     const t = $("ap-x").value.trim(); if (!t) return $("ap-x").focus();
@@ -7892,62 +8049,41 @@ async function csAgenda() {
     const { error } = await sb.from("consejo_pastoral").delete().eq("id", +b.dataset.pdel); if (error) return alert(error.message); recargar();
   }));
   $("ag-cal").addEventListener("click", () => abrirTablero("calendario"));
+  // ---- Temas ----
   body.querySelectorAll("#ag-cat [data-c]").forEach((b) => b.addEventListener("click", () => {
-    ag.cat = b.dataset.c; const t = $("ag-t").value, q = $("ag-q").value, dd = $("ag-d").value; csAgenda(); $("ag-t").value = t; $("ag-q").value = q; $("ag-d").value = dd; $("ag-t").focus();
+    ag.cat = b.dataset.c; body.querySelectorAll("#ag-cat [data-c]").forEach((x) => x.classList.toggle("on", x === b)); $("ag-t").focus();
   }));
-  body.querySelectorAll("[data-ver]").forEach((b) => b.addEventListener("click", () => { ag.ver = b.dataset.ver; csAgenda(); }));
+  body.querySelectorAll("[data-ver]").forEach((b) => b.addEventListener("click", () => { leeCampos(); ag.ver = b.dataset.ver; csAgenda(); }));
   $("ag-add").addEventListener("click", async () => {
     const t = $("ag-t").value.trim(); if (!t) return $("ag-t").focus();
+    leeCampos();
     const { error } = await sb.from("consejo_agenda").insert({ titulo: t, categoria: ag.cat, quien: $("ag-q").value.trim() || null, detalle: $("ag-d").value.trim() || null,
       reunion_fecha: $("ag-f").value || null, creado_por_nombre: ctx.nombreCompleto });
-    if (error) { $("ag-msg").classList.add("err"); return ($("ag-msg").textContent = error.message); }
+    if (error) { $("ag-msg").classList.add("err"); return ($("ag-msg").textContent = error.message + (/categoria/.test(error.message) ? " (falta ejecutar 38_reunion_consejo_v2.sql)" : "")); }
     recargar().then(() => $("ag-t")?.focus());
   });
   $("ag-t").addEventListener("keydown", (e) => e.key === "Enter" && $("ag-add").click());
-  body.querySelectorAll("[data-ag-ok]").forEach((b) => b.addEventListener("click", async () => {
-    const a = d.items.find((x) => x.id === +b.dataset.agOk);
-    if (a.categoria === "decision") {
-      const txt = prompt(`¿Qué se decidió sobre «${a.titulo}»? Queda en Decisiones y en el acta.\n(Deja vacío para solo marcarlo como tratado.)`, "");
-      if (txt === null) return;
-      if (txt.trim()) {
-        const { error } = await sb.from("consejo_decisiones").insert({ fecha: hoy, reunion: reu?.tipo === "Consejo ampliado" ? "Consejo ampliado" : "Consejo", tema: a.titulo.slice(0, 80), texto: txt.trim(), autor_nombre: ctx.nombreCompleto });
-        if (error) return alert(error.message);
-        await cargarConsejo();
-      }
-    }
-    upd(a.id, { estado: "tratado", tratado_en: hoy });
-  }));
-  body.querySelectorAll("[data-ag-no]").forEach((b) => b.addEventListener("click", () => upd(+b.dataset.agNo, { estado: "descartado", tratado_en: hoy })));
-  body.querySelectorAll("[data-ag-re]").forEach((b) => b.addEventListener("click", () => upd(+b.dataset.agRe, { estado: "pendiente", tratado_en: null })));
+  body.querySelectorAll("[data-ag-no]").forEach((b) => b.addEventListener("click", () => { leeCampos(); upd(+b.dataset.agNo, { estado: "descartado", tratado_en: hoy }); }));
+  body.querySelectorAll("[data-ag-re]").forEach((b) => b.addEventListener("click", () => { leeCampos(); upd(+b.dataset.agRe, { estado: "pendiente", tratado_en: null }); }));
   body.querySelectorAll("[data-ag-sig]").forEach((b) => b.addEventListener("click", () => {
-    // Pasa a la reunión siguiente: la siguiente agendada o una semana después
+    leeCampos();
     const sig = d.reuniones.find((x) => x.fecha > hasta && x.tipo !== "No hay reunión")?.fecha || sumarDias(hasta, 7);
     upd(+b.dataset.agSig, { reunion_fecha: sig });
   }));
-  $("ar-ok")?.addEventListener("click", async () => {
-    const f = $("ar-f").value; if (!f) return;
-    const { error } = await sb.from("consejo_reuniones").upsert({ fecha: f, tipo: $("ar-t").value, hora: $("ar-h").value || null, lugar: $("ar-l").value.trim() || null, notas: $("ar-n").value.trim() || null }, { onConflict: "fecha" });
-    if (error) { $("ar-msg").classList.add("err"); return ($("ar-msg").textContent = error.message); }
-    ag.editaReu = false; recargar();
-  });
   $("ac-ok")?.addEventListener("click", async () => {
     const dsem = $("ac-d").value;
     const { error } = await sb.from("consejo_config").update({ dia_semana: dsem === "" ? null : +dsem, hora: $("ac-h").value || null, tipo: $("ac-t").value, lugar: $("ac-l").value.trim() || null, brief_miercoles: $("ac-r").checked }).eq("id", 1);
     if (error) { $("ac-msg").classList.add("err"); return ($("ac-msg").textContent = error.message); }
-    ag.editaCfg = false; recargar();
+    ag.editaCfg = false; ag.prox = null; recargar();
   });
   const cmsg = $("ag-cmsg"), aviso = (t, err) => { cmsg.classList.toggle("err", !!err); cmsg.textContent = t; };
   $("ag-vista").addEventListener("click", async () => {
     aviso("Armando el correo…");
     try {
-      const r = await llamarCorreo({ accion: "brief_vista", fecha: reu?.fecha }); aviso("");
-      vistaCorreo(r.asunto, r.para, r.html);
+      if (P.cambio || !reu.agendada) await guardarProx();
+      const r = await llamarCorreo({ accion: "brief_vista", fecha: P.fecha }); aviso("");
+      vistaCorreo(r.asunto, r.para, r.html); csAgenda();
     } catch (e) { aviso(e.message, true); }
-  });
-  $("ag-env").addEventListener("click", async () => {
-    if (!confirm(enviado ? "El brief ya se envió. ¿Enviarlo otra vez a los invitados?" : "¿Enviar ahora el brief a los invitados? El miércoles ya no se volverá a enviar.")) return;
-    aviso("Enviando…");
-    try { const r = await llamarCorreo({ accion: "brief_enviar", fecha: reu?.fecha }); aviso(r.nota || `✓ Enviado a ${r.enviados} persona(s).`); recargar(); } catch (e) { aviso(e.message, true); }
   });
   $("ag-prueba").addEventListener("click", async () => {
     aviso("Enviando…");
@@ -7967,15 +8103,23 @@ function vistaCorreo(asunto, para, html) {
   dlg.addEventListener("click", (e) => { if (e.target === dlg) cerrar(); }); dlg.querySelector("#av-x").addEventListener("click", cerrar);
 }
 
-// ---- Reunión del Consejo → Reunión: en vivo. Inicio con los presentes, bitácora con hora
-//      (temas, notas, decisiones, pendientes nuevos y completados) y «Reunión terminada» (envía el acta) ----
+// ---- Reunión del Consejo → Reunión: en vivo. Iniciar, asistencia, temas de esta semana (Tarea / Decisión / Nota, se guardan solos),
+//      bitácora con hora, informe financiero, informe de 3 meses y «Terminar y enviar resumen» ----
 const BIT_TIPOS = [["tema", "Tema"], ["nota", "Nota"], ["decision", "Decisión"], ["pendiente_nuevo", "Pendiente nuevo"], ["pendiente_hecho", "Pendiente ✓"]];
 const BIT_N = { inicio: "Inicio", tema: "Se habló de", nota: "Nota", decision: "Decisión", pendiente_nuevo: "Nuevo pendiente", pendiente_hecho: "Pendiente completado", fin: "Fin" };
 const ahoraHM = () => { const d = new Date(); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
 const h12 = (h) => { if (!h) return ""; const [H, M] = String(h).split(":").map(Number); return `${((H + 11) % 12) + 1}:${String(M).padStart(2, "0")} ${H < 12 ? "am" : "pm"}`; };
-const bit = { tipo: "tema" };
+const bit = { tipo: "tema", abierto: false };
+const RES_TABLA = { decision: "consejo_decisiones", tarea: "consejo_tareas", nota: "consejo_notas" };
+const RES_BIT = { decision: "decision", tarea: "pendiente_nuevo", nota: "nota" };
+const RES_LBL = { decision: "¿Qué se decidió?", tarea: "¿Qué hay que hacer?", nota: "¿Qué se conversó?" };
+const RES_PH = { decision: "Lo que se decidió: qué, quién y cuándo", tarea: "Ej.: Publicar las fechas de las clases y avisar al equipo", nota: "Lo que conversamos (no es pendiente ni decisión final)" };
+// Temas abiertos en la reunión y borradores sin guardar (sobreviven a cada repintado)
+const rt = { abiertos: new Set(), borr: {}, nuevo: false, nuevoCat: "nota" };
+
 async function csReunion() {
   const body = $("cs-body");
+  clearInterval(cs.reloj);
   if (!cs.ag) { body.innerHTML = '<div class="loading">Cargando…</div>'; try { await cargarAgenda(); } catch (e) { body.innerHTML = `<div class="soon">${esc(e.message)}</div>`; return; } }
   const hoy = ymd(new Date()), d = cs.ag;
   // Qué reunión: la elegida, o la de hoy, o la última sin terminar (últimos 7 días), o la próxima
@@ -7987,119 +8131,152 @@ async function csReunion() {
   const f = cs.reuF, reu = d.reuniones.find((x) => x.fecha === f) || { fecha: f, tipo: d.cfg.tipo || "Consejo", hora: d.cfg.hora, lugar: d.cfg.lugar };
   const { data: bitData, error: eb } = await sb.from("consejo_bitacora").select("*").eq("reunion_fecha", f).order("hora").order("creado_en");
   const log = eb ? [] : bitData || [];
-  const iniciada = log.find((x) => x.tipo === "inicio");
+  const iniciada = log.find((x) => x.tipo === "inicio"), fin = log.find((x) => x.tipo === "fin");
   const porId = new Map(d.invitables.map((x) => [x.persona_id, x]));
   const asis = (cs.d.asistencia || []).filter((a) => a.reunion_fecha === f);
-  const base = reu.invitados?.length ? reu.invitados.map((id) => porId.get(id) || { persona_id: id, nombre: (asis.find((a) => a.persona_id === id) || {}).nombre || "(invitado)" })
-    : d.invitables.filter((x) => x.grupo === "Consejo");
+  const base = (reu.invitados?.length ? reu.invitados : invitadosPorDefecto(f, reu.tipo)).map((id) => porId.get(id) || { persona_id: id, nombre: (asis.find((a) => a.persona_id === id) || {}).nombre || "(invitado)" });
   const extra = asis.filter((a) => !base.some((b) => b.persona_id === a.persona_id)).map((a) => ({ persona_id: a.persona_id, nombre: a.nombre }));
   const lista = [...base, ...extra];
-  const vino = new Set(asis.map((a) => a.persona_id));
+  const asisDe = new Map(asis.map((a) => [a.persona_id, a]));
+  const hLocal = (iso) => { const d = new Date(iso); return h12(`${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`); };
   const abiertas = cs.d.tareas.filter((t) => !t.completado && !t.descartada_en);
-  const agendaPend = d.items.filter((a) => a.estado === "pendiente" && (!a.reunion_fecha || a.reunion_fecha <= f));
-  const agendaHecha = d.items.filter((a) => a.estado !== "pendiente" && a.tratado_en === f);
-  // Lo que salió de cada tema: la línea "tema" lleva ref_id = id del tema; la decisión y el pendiente que salieron de él van justo después con la misma hora
+  const temas = d.items.filter((a) => (a.estado === "pendiente" && (!a.reunion_fecha || a.reunion_fecha <= f)) || (a.estado === "tratado" && a.tratado_en === f));
+  const pend = temas.filter((a) => a.estado === "pendiente"), hechos = temas.filter((a) => a.estado === "tratado");
+  const cuenta = { decision: 0, tarea: 0, nota: 0 }; hechos.forEach((a) => { cuenta[tipoDe(a)]++; });
+  const enCurso = iniciada && !reu.terminada_en;
+  // Lo que salió de un tema guardado con el flujo anterior (línea «tema» + decisión/pendiente con la misma hora)
   const bitDe = (a) => { const i = log.findIndex((b) => b.tipo === "tema" && b.ref_id === a.id); if (i < 0) return [];
     const out = []; for (let k = i + 1; k < log.length && ["decision", "pendiente_nuevo"].includes(log[k].tipo) && log[k].hora === log[i].hora; k++) out.push(log[k]);
     return out; };
-  const temaReu = (a) => cs.agRes === a.id
-    ? `<div class="cs-t ag-it"><span class="ag-cat c-${a.categoria}">${AG_CAT_N[a.categoria]}</span><div class="cs-main ag-form" style="margin:0;border:0;padding:0">
-        <div class="cs-d" style="margin-bottom:8px">${esc(a.titulo)}</div>
-        <label>¿Qué se habló o se decidió?</label><textarea id="rs-x" rows="3" placeholder="Ej.: Se hará el bautizo el 18 de enero en la tarde"></textarea>
-        <label class="chk-l"><input type="checkbox" id="rs-dec" ${a.categoria === "decision" ? "checked" : ""}> Es una decisión (queda en Decisiones)</label>
-        <label>¿Quién se encarga? <span class="muted">(opcional: crea un pendiente)</span></label>
-        <input id="rs-q" placeholder="Ej.: David y Gustavo" value="${esc(a.quien || "")}" autocomplete="off">
-        <label>¿Qué tiene que hacer?</label><textarea id="rs-tarea" rows="3" placeholder="${esc(a.titulo)}"></textarea>
-        <label>Vence (opcional)</label><input type="date" id="rs-v" style="max-width:200px">
-        <div class="cs-acc" style="justify-content:flex-start;margin-top:8px"><button class="btn-primary mini" data-rs-ok="${a.id}">✓ Guardar como tratado</button><button class="btn-sec mini" data-rs-x>Cancelar</button></div>
-        <div class="ok" id="rs-msg"></div></div></div>`
-    : cs.agEdit === a.id
-    ? `<div class="cs-t ag-it"><span class="ag-cat c-${a.categoria}">${AG_CAT_N[a.categoria]}</span><div class="cs-main ag-form" style="margin:0;border:0;padding:0">
-        <input id="re-t" value="${esc(a.titulo)}" autocomplete="off"><select id="re-c">${opciones(AG_CAT, a.categoria)}</select>
-        <input id="re-q" placeholder="¿Quién lo trae? (opcional)" value="${esc(a.quien || "")}" autocomplete="off">
-        <textarea id="re-d" rows="2" placeholder="Detalle (opcional)">${esc(a.detalle || "")}</textarea>
-        <div class="cs-acc" style="justify-content:flex-start;margin-top:6px"><button class="btn-primary mini" data-re-ok="${a.id}">Guardar</button><button class="btn-sec mini" data-re-x>Cancelar</button></div></div></div>`
-    : `<div class="cs-t ag-it ${a.estado !== "pendiente" ? "hecha" : ""}"><span class="ag-cat c-${a.categoria}">${AG_CAT_N[a.categoria]}</span>
-      <div class="cs-main"><div class="cs-d">${esc(a.titulo)}</div>
-        <div class="muted">${a.quien ? `<b class="cs-resp">${esc(a.quien)}</b> · ` : ""}${a.estado === "tratado" ? (a.categoria === "decision" ? "decidido" : "tratado") : a.estado === "descartado" ? "ya no aplica" : a.reunion_fecha && a.reunion_fecha < f ? "viene del " + fmtCorta.format(fromYmd(a.reunion_fecha)) : esc(a.creado_por_nombre || "")}</div>
+  // Valores del tema: borrador en pantalla > lo guardado
+  const val = (a) => ({ res_tipo: tipoDe(a), resultado: a.resultado || "", res_quien: a.res_quien || a.quien || "", res_vence: a.res_vence || "", ...(rt.borr[a.id] || {}) });
+  const tarjeta = (a) => {
+    const v = val(a), t = v.res_tipo, abierto = rt.abiertos.has(a.id), guardado = a.estado === "tratado";
+    const estado = guardado ? `<span class="rt-ok">✓ Guardado${a.res_hora ? " " + h12(a.res_hora) : ""}</span>`
+      : a.resultado || a.res_quien ? '<span class="rt-bor">● Borrador guardado</span>' : "";
+    if (!abierto) {
+      const viejo = guardado && !a.res_tipo ? bitDe(a) : [];
+      return `<div class="rt-card ${guardado ? "done" : "wait"}" data-rt="${a.id}">
+        <div class="rt-h"><span class="rt-ti">${esc(a.titulo)}</span><span class="ag-cat c-${t}">${AG_CAT_N[t]}</span></div>
         ${a.detalle ? `<div class="cs-nota">${esc(a.detalle).replace(/\n/g, "<br>")}</div>` : ""}
-        ${a.estado === "tratado" ? bitDe(a).map((b) => `<div class="cs-nota"><b>${BIT_N[b.tipo]}:</b> ${esc(b.texto || "")}</div>`).join("") : ""}</div>
-      <div class="cs-acc">${a.estado === "pendiente"
-        ? `<button class="btn-sec mini" data-rt-ok="${a.id}">${a.categoria === "decision" ? "✓ Decidido" : "✓ Tratado"}</button><button class="btn-sec mini" data-rt-no="${a.id}">Ya no aplica</button><button class="btn-sec mini" data-rt-ed="${a.id}">Editar</button>`
-        : `<button class="btn-sec mini" data-rt-re="${a.id}">Volver a pendiente</button>`}</div></div>`;
-  const t = bit.tipo;
+        ${guardado ? `${a.resultado ? `<div class="rt-box">${esc(a.resultado).replace(/\n/g, "<br>")}</div>` : ""}${viejo.map((b) => `<div class="cs-nota"><b>${BIT_N[b.tipo]}:</b> ${esc(b.texto || "")}</div>`).join("")}
+            ${t === "tarea" && (a.res_quien || a.res_vence) ? `<div class="muted" style="margin-top:6px">${a.res_quien ? `<b class="cs-resp">${esc(a.res_quien)}</b>` : ""}${a.res_vence ? ` · vence ${fmtCorta.format(fromYmd(a.res_vence))}` : ""}</div>` : ""}`
+          : `<div class="rt-box ph">${a.resultado ? esc(a.resultado).slice(0, 140) + (a.resultado.length > 140 ? "…" : "") : "Sin tratar todavía. Toca para abrir."}</div>`}
+        <div class="rt-pie">${estado}<span class="rt-acc">${guardado ? `<button class="btn-sec mini" data-rt-ed="${a.id}">Editar</button>` : `<button class="btn-sec mini" data-rt-no="${a.id}">Ya no aplica</button><button class="btn-sec mini" data-rt-ab="${a.id}">Abrir</button>`}</span></div></div>`;
+    }
+    return `<div class="rt-card open" data-rt-form="${a.id}">
+      <div class="rt-h"><span class="rt-ti">${esc(a.titulo)}</span><span class="rt-est" id="rt-est-${a.id}">${estado}</span></div>
+      ${a.detalle ? `<div class="cs-nota">${esc(a.detalle).replace(/\n/g, "<br>")}</div>` : ""}
+      <div class="seg small rt-seg" style="margin:10px 0 0">${AG_CAT.map(([k, n]) => `<button type="button" class="${k === t ? "on" : ""} s-${k}" data-rt-tipo="${k}">${n}</button>`).join("")}</div>
+      <label class="rt-l">${RES_LBL[t]}</label><textarea class="rt-x" data-k="resultado" rows="3" placeholder="${esc(RES_PH[t])}">${esc(v.resultado)}</textarea>
+      ${t === "tarea" ? `<div class="two"><div><label class="rt-l">Responsable</label><input class="rt-x" data-k="res_quien" value="${esc(v.res_quien)}" placeholder="Ej.: Andrés Salas" autocomplete="off"></div>
+        <div><label class="rt-l">Vence (opcional)</label><input type="date" class="rt-x" data-k="res_vence" value="${esc(v.res_vence)}"></div></div>` : ""}
+      <div class="rt-pie"><span class="ok" id="rt-msg-${a.id}"></span><span class="rt-acc"><button class="btn-sec mini" data-rt-cerrar="${a.id}">Cerrar</button><button class="btn-primary mini" data-rt-ok="${a.id}">${guardado ? "Guardar cambios" : "Guardar tema"}</button></span></div></div>`;
+  };
+  const filaLog = (b) => `<div class="bt-it bt-${b.tipo}"><button class="bt-h" data-bh="${b.id}" title="Cambiar la hora">${h12(b.hora)}${b.hora_fin ? "–" + h12(b.hora_fin) : ""}</button>
+      <div class="bt-x">${b.tipo === "inicio" || b.tipo === "fin" ? `<b>${BIT_N[b.tipo]}</b>${b.texto ? ` <span class="muted">${esc(b.texto)}</span>` : ""}`
+        : b.tipo === "decision" ? `<span class="ag-cat c-decision">Decisión</span> ${esc(b.texto || "")}` : b.tipo === "pendiente_nuevo" ? `<span class="ag-cat c-tarea">Tarea</span> ${esc(b.texto || "")}`
+        : b.tipo === "nota" ? `<span class="ag-cat c-nota">Nota</span> ${esc(b.texto || "")}` : `<span class="muted">${BIT_N[b.tipo]}:</span> ${b.tipo === "pendiente_hecho" ? "✓ " : ""}${esc(b.texto || "")}`}</div>
+      <button class="x" data-bdel="${b.id}" aria-label="Quitar">×</button></div>`;
+  const tb = bit.tipo;
   const campos = {
-    tema: `${agendaPend.length ? `<select id="bt-ag"><option value="">— De la agenda (opcional) —</option>${agendaPend.map((a) => `<option value="${a.id}">${esc(a.titulo)}</option>`).join("")}</select>` : ""}
-      <textarea id="bt-x" rows="2" placeholder="¿De qué se habló? Ej.: Cómo vamos con la serie de Navidad"></textarea>`,
+    tema: `<textarea id="bt-x" rows="2" placeholder="¿De qué se habló?"></textarea>`,
     nota: `<textarea id="bt-x" rows="3" placeholder="Información que no es una decisión"></textarea>`,
-    decision: `<input id="bt-tema" placeholder="Tema (opcional): Finanzas, Bautizos…" autocomplete="off" list="cd-temas2"><datalist id="cd-temas2">${[...new Set(cs.d.decisiones.map((x) => x.tema).filter(Boolean))].map((x) => `<option value="${esc(x)}">`).join("")}</datalist>
-      <textarea id="bt-x" rows="3" placeholder="Lo que se decidió: qué, quién y cuándo"></textarea>`,
+    decision: `<input id="bt-tema" placeholder="Tema (opcional): Finanzas, Bautizos…" autocomplete="off"><textarea id="bt-x" rows="3" placeholder="Lo que se decidió: qué, quién y cuándo"></textarea>`,
     pendiente_nuevo: `<input id="bt-x" placeholder="¿Qué hay que hacer?" autocomplete="off"><div class="two"><div><input id="bt-resp" placeholder="Responsables" autocomplete="off"></div><div><input type="date" id="bt-v" title="Vence (opcional)"></div></div>`,
     pendiente_hecho: `<input id="bt-q" placeholder="Buscar el pendiente (${abiertas.length} abiertos)" autocomplete="off"><div id="bt-res" class="bt-res"></div>`,
-  }[t];
-  const filaLog = (b) => `<div class="bt-it bt-${b.tipo}"><button class="bt-h" data-bh="${b.id}" title="Cambiar la hora">${h12(b.hora)}${b.hora_fin ? "–" + h12(b.hora_fin) : ""}</button>
-      <div class="bt-x"><span class="muted">${BIT_N[b.tipo]}${b.tipo === "inicio" || b.tipo === "fin" ? "" : ":"}</span> ${b.tipo === "decision" ? `<b>${esc(b.texto || "")}</b>` : b.tipo === "pendiente_hecho" ? "✓ " + esc(b.texto || "") : esc(b.texto || "")}</div>
-      <button class="x" data-bdel="${b.id}" aria-label="Quitar">×</button></div>`;
-  body.innerHTML = `<div class="tb-g2"><div>
-    <div class="tb-panel cs-add"><div class="tb-ph"><h3>${esc(reu.tipo || "Consejo")} · ${largo(f)}${reu.hora ? ", " + h12(reu.hora) : ""}</h3>
-      <input type="date" id="rr-f" value="${f}" style="max-width:170px"></div>
-      <div class="muted">${reu.lugar ? esc(reu.lugar) + " · " : ""}${reu.terminada_en ? `Terminada · acta enviada ${reu.acta_enviada_en ? fmtCorta.format(new Date(reu.acta_enviada_en)) + " " + fmtHora.format(new Date(reu.acta_enviada_en)) : "—"}` : iniciada ? `En curso desde las ${h12(iniciada.hora)}` : f > hoy ? "Todavía no es la reunión" : "Sin empezar"}</div>
-      ${!iniciada && !eb ? `<div class="bt-ini"><input type="time" id="rr-ini-h" value="${ahoraHM()}"><button class="btn-primary tb-btn" id="rr-ini">▶ Iniciar la reunión</button></div><div class="hint">Primero marca abajo quién está presente: van en la primera línea del acta.</div>` : ""}</div>
-    <div class="tb-panel"><h3 style="margin-bottom:8px" id="rr-ah">Presentes (${vino.size} de ${lista.length})</h3>
-      <div class="hint">Toca a cada persona que llegó. Si alguien llega tarde, márcalo cuando llegue.</div>
-      <div id="rr-lista">${lista.map((p) => `<button class="att ${vino.has(p.persona_id) ? "on" : ""}" data-p="${p.persona_id}" data-n="${esc(p.nombre)}"><span class="dot2">${vino.has(p.persona_id) ? "✓" : ""}</span><span>${esc(p.nombre)}</span></button>`).join("") || '<div class="muted">No hay invitados. Elígelos en «Esta semana».</div>'}</div>
-      <div class="hint" style="margin-top:10px">¿Vino alguien más?</div><input id="rr-q" placeholder="Buscar por nombre" autocomplete="off"><div id="rr-res"></div></div>
-  </div><div>
-    <div class="tb-panel cs-add" id="rr-temas"><h3 style="margin-bottom:6px">Temas de esta semana (${agendaPend.length})</h3>
-      <div class="hint">Lo que está en «Esta semana». Al marcarlo tratado escribes qué se decidió y quién se encarga: va a Decisiones, a Pendientes y al acta.</div>
-      ${agendaPend.map(temaReu).join("") || '<div class="muted" style="padding:6px 0">No hay temas pendientes para esta reunión.</div>'}
-      ${agendaHecha.length ? `<h4 class="ag-h">Ya vistos en esta reunión (${agendaHecha.length})</h4>${agendaHecha.map(temaReu).join("")}` : ""}</div>
-    <div class="tb-panel cs-add"><h3 style="margin-bottom:10px">Agregar a la bitácora</h3>
-      ${eb ? `<div class="muted err">${esc(eb.message)} (falta ejecutar 36_bitacora_reflexion.sql)</div>` : `
-      <div class="seg small bt-seg">${BIT_TIPOS.map(([k, n]) => `<button type="button" class="${k === t ? "on" : ""}" data-bt="${k}">${n}</button>`).join("")}</div>
-      <div class="two"><div><label>Hora</label><input type="time" id="bt-h" value="${ahoraHM()}"></div><div><label>Hasta (opcional)</label><input type="time" id="bt-h2"></div></div>
-      ${campos}
-      ${t === "pendiente_hecho" ? "" : `<button class="btn-primary tb-btn" id="bt-ok">Agregar</button>`}<div class="ok" id="bt-msg"></div>`}</div>
-    <div class="tb-panel cs-add"><h3 style="margin-bottom:8px">Bitácora (${log.length})</h3>
-      <div class="hint">Así va el acta, en orden. Toca la hora para cambiarla.</div>
-      <div id="bt-log">${log.map(filaLog).join("") || '<div class="muted">Nada todavía. Empieza con «Iniciar la reunión».</div>'}</div></div>
-    <div class="tb-panel cs-add"><h3 style="margin-bottom:8px">Reunión terminada</h3>
-      <div class="hint">Anota la hora de cierre y envía el acta a todo el Consejo (aunque hayan estado): presentes, la bitácora en orden, decisiones, notas y pendientes.</div>
-      <button class="btn-sec" id="rr-vista" style="width:100%">Ver el acta antes de enviarla</button>
-      <button class="btn-primary reu-fin" id="rr-fin" style="width:100%;margin-top:8px" ${f > hoy ? "disabled" : ""}>${reu.terminada_en ? "Volver a enviar el acta" : "■ Reunión terminada · enviar el acta"}</button>
-      <div class="ok" id="rr-msg"></div></div>
-  </div></div>`;
-  $("rr-f").addEventListener("change", (e) => { if (e.target.value) { cs.reuF = e.target.value; csReunion(); } });
+  }[tb];
+  const fz = reu;
+  body.innerHTML = `
+    <div class="rr-live ${enCurso ? "on" : ""}">
+      <div><div class="rr-t">${enCurso ? '<span class="rr-dot"></span>Reunión en curso' : reu.terminada_en ? "Reunión terminada" : f > hoy ? "Próxima reunión" : "Sin empezar"} · ${largo(f)}${reu.lugar ? " · " + esc(reu.lugar) : ""}</div>
+        <div class="rr-s">${esc(reu.tipo || "Consejo")}${iniciada ? ` · iniciada a las ${h12(iniciada.hora)}` : reu.hora ? ` · ${h12(reu.hora)}` : ""}${fin ? ` · terminó ${h12(fin.hora)}` : ""}${reu.acta_enviada_en ? ` · resumen enviado ${fmtCorta.format(new Date(reu.acta_enviada_en))}` : ""}
+          · <label class="rr-fl">otra fecha <input type="date" id="rr-f" value="${f}"></label></div></div>
+      <div class="rr-der">${enCurso ? `<span class="rr-clk" id="rr-clk">00:00:00</span>` : ""}
+        ${!iniciada && !eb ? `<input type="time" id="rr-ini-h" value="${ahoraHM()}" class="rr-hi"><button class="btn-primary rr-ini" id="rr-ini">▶ Iniciar la reunión</button>` : ""}
+        <button class="rr-inf ${cs.informe ? "on" : ""}" id="rr-inf">Informe de 3 meses ${cs.informe ? "▾" : "▸"}</button></div></div>
+    ${cs.informe ? '<div id="rr-informe" class="inf3"><div class="loading">Armando el informe…</div></div>' : ""}
+    <div class="rr-g3">
+      <div class="tb-panel rr-col"><h3 id="rr-ah">Asistencia</h3>
+        <div class="hint">Invitados en «Esta semana». Toca a cada persona que llegó; queda la hora.</div>
+        <div id="rr-lista">${lista.map((p) => { const a = asisDe.get(p.persona_id); return `<button class="att rr-att ${a ? "on" : ""}" data-p="${p.persona_id}" data-n="${esc(p.nombre)}"><span class="dot2">${a ? "✓" : ""}</span><span class="rr-n">${esc(p.nombre)}</span><span class="rr-hh">${a?.creado_en ? hLocal(a.creado_en) : ""}</span></button>`; }).join("") || '<div class="muted">No hay invitados. Elígelos en «Esta semana».</div>'}</div>
+        <div class="rr-cnt" id="rr-cnt"><b>${asis.length} de ${lista.length}</b> presentes</div>
+        <div class="hint" style="margin-top:12px">¿Vino alguien más?</div><input id="rr-q" placeholder="Buscar por nombre" autocomplete="off"><div id="rr-res"></div></div>
+      <div class="rr-col">
+        <div class="tb-panel"><div class="tb-ph"><h3>Temas de esta semana (${temas.length})</h3><span class="muted">${hechos.length} tratados · ${pend.length} por tratar</span></div>
+          <div class="hint">Elige si es Tarea, Decisión o Nota y escribe lo que salió. Se guarda mientras escribes; si vuelves a un tema, sigue ahí para editarlo.</div>
+          ${temas.map(tarjeta).join("") || '<div class="muted" style="padding:8px 0">No hay temas para esta reunión. Agrégalos en «Esta semana» o aquí abajo.</div>'}
+          ${rt.nuevo ? `<div class="rt-card open"><label class="rt-l" style="margin-top:0">Tema que surgió en la reunión</label><input id="rt-nt" placeholder="Título del tema" autocomplete="off">
+              <div class="seg small" id="rt-nc">${AG_CAT.map(([k, n]) => `<button type="button" class="${k === rt.nuevoCat ? "on" : ""}" data-c="${k}">${n}</button>`).join("")}</div>
+              <div class="rt-pie"><span></span><span class="rt-acc"><button class="btn-sec mini" id="rt-nx">Cancelar</button><button class="btn-primary mini" id="rt-nok">Agregar y abrir</button></span></div></div>`
+            : `<button class="rt-mas" id="rt-mas">＋ Tema que surgió en la reunión</button>`}</div></div>
+      <div class="rr-col">
+        <div class="tb-panel"><h3 style="margin-bottom:4px">Bitácora (${log.length})</h3><div class="hint">Se llena sola con la hora. Toca la hora para cambiarla.</div>
+          <div id="bt-log">${log.map(filaLog).join("") || '<div class="muted">Nada todavía. Empieza con «Iniciar la reunión».</div>'}</div>
+          <button class="link" id="bt-tog" style="margin-top:10px">${bit.abierto ? "Cerrar" : "＋ Agregar algo a mano"}</button>
+          ${bit.abierto ? (eb ? `<div class="muted err">${esc(eb.message)}</div>` : `<div class="ag-form">
+            <div class="seg small bt-seg">${BIT_TIPOS.map(([k, n]) => `<button type="button" class="${k === tb ? "on" : ""}" data-bt="${k}">${n}</button>`).join("")}</div>
+            <div class="two"><div><label>Hora</label><input type="time" id="bt-h" value="${ahoraHM()}"></div><div><label>Hasta (opcional)</label><input type="time" id="bt-h2"></div></div>
+            ${campos}${tb === "pendiente_hecho" ? "" : `<button class="btn-primary tb-btn" id="bt-ok">Agregar</button>`}<div class="ok" id="bt-msg"></div></div>`) : ""}</div>
+        <div class="tb-panel"><h3 style="margin-bottom:4px">Informe financiero</h3><div class="hint">Súbelo cuando llegue el informe del tesorero. Va en el correo (con el archivo adjunto).</div>
+          ${fz.finanzas_archivo ? `<div class="fz-arch"><span>📎 ${esc(fz.finanzas_nombre || "Informe")}</span><button class="link" id="fz-ver">Ver</button><button class="link" id="fz-del">Quitar</button></div>`
+            : `<label class="fz-sube">📎 Subir informe (PDF, Excel o imagen)<input type="file" id="fz-file" accept=".pdf,.xlsx,.xls,.csv,.doc,.docx,image/*" hidden></label>`}
+          <label>Mes</label><input id="fz-mes" value="${esc(fz.finanzas_mes || "")}" placeholder="Ej.: Noviembre" autocomplete="off">
+          <div class="two"><div><label>Ingresos</label><input id="fz-in" inputmode="decimal" value="${fz.finanzas_ingresos ?? ""}" placeholder="$"></div><div><label>Egresos</label><input id="fz-eg" inputmode="decimal" value="${fz.finanzas_egresos ?? ""}" placeholder="$"></div></div>
+          <label>Nota (opcional)</label><textarea id="fz-n" rows="2">${esc(fz.finanzas_nota || "")}</textarea>
+          <button class="btn-sec" id="fz-ok" style="width:100%">Guardar el informe financiero</button><div class="ok" id="fz-msg"></div></div>
+        <div class="tb-panel"><h3 style="margin-bottom:4px">Terminar la reunión</h3>
+          <div class="hint">El resumen va a todo el Consejo: fecha, quiénes vinieron, alertas de IGHO, informe financiero, decisiones, tareas y temas conversados con la hora.</div>
+          <div class="rr-sum"><b>${cuenta.decision} decisión${cuenta.decision === 1 ? "" : "es"} · ${cuenta.tarea} tarea${cuenta.tarea === 1 ? "" : "s"} · ${cuenta.nota} nota${cuenta.nota === 1 ? "" : "s"}</b>${pend.length ? `<br><span class="muted">${pend.length} tema${pend.length === 1 ? "" : "s"} sin tratar pasa${pend.length === 1 ? "" : "n"} a la próxima semana</span>` : ""}</div>
+          <label class="chk-l"><input type="checkbox" id="rr-incl" ${reu.informe_en_correo ? "checked" : ""}> Incluir el informe de 3 meses en el correo</label>
+          <button class="btn-sec" id="rr-vista" style="width:100%">Vista previa del correo</button>
+          <button class="btn-primary reu-fin" id="rr-fin" style="width:100%;margin-top:8px" ${f > hoy ? "disabled" : ""}>${reu.terminada_en ? "Volver a enviar el resumen" : "■ Terminar y enviar resumen"}</button>
+          <div class="ok" id="rr-msg"></div></div>
+      </div></div>`;
+
+  // Reloj de la reunión en curso
+  if (enCurso && f === hoy) {
+    const [H, M] = String(iniciada.hora).split(":").map(Number), ini = new Date(); ini.setHours(H, M, 0, 0);
+    const tic = () => { const el = $("rr-clk"); if (!el) return clearInterval(cs.reloj); const s = Math.max(0, Math.floor((Date.now() - ini) / 1000));
+      el.textContent = [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map((n) => String(n).padStart(2, "0")).join(":"); };
+    tic(); cs.reloj = setInterval(tic, 1000);
+  } else if ($("rr-clk")) $("rr-clk").remove();
+
+  $("rr-f").addEventListener("change", (e) => { if (e.target.value) { cs.reuF = e.target.value; rt.abiertos.clear(); csReunion(); } });
+  $("rr-inf").addEventListener("click", () => { cs.informe = !cs.informe; csReunion(); });
+  if (cs.informe) pintarInforme3($("rr-informe"));
   // La reunión tiene que existir en consejo_reuniones antes de guardar cosas
   const asegurarReu = async (extra = {}) => {
     const existe = d.reuniones.some((x) => x.fecha === f);
     if (existe && !Object.keys(extra).length) return;
     const { agendada, ...b } = reu;
-    const { error } = await sb.from("consejo_reuniones").upsert({ fecha: f, tipo: b.tipo || "Consejo", hora: b.hora || null, lugar: b.lugar || null, ...(existe ? {} : { notas: b.notas || null }), ...extra }, { onConflict: "fecha" });
+    const { error } = await sb.from("consejo_reuniones").upsert({ fecha: f, tipo: b.tipo || "Consejo", hora: b.hora || null, lugar: b.lugar || null, ...(existe ? {} : { notas: b.notas || null, invitados: base.map((x) => x.persona_id) }), ...extra }, { onConflict: "fecha" });
     if (error) throw error;
-    if (!existe) d.reuniones.push({ ...reu, ...extra });
+    const r = d.reuniones.find((x) => x.fecha === f); if (r) Object.assign(r, extra); else d.reuniones.push({ ...reu, ...extra });
   };
   const nuevaLinea = async (row) => {
-    const { error } = await sb.from("consejo_bitacora").insert({ reunion_fecha: f, creado_por_nombre: ctx.nombreCompleto, ...row });
-    if (error) throw error;
+    const { data, error } = await sb.from("consejo_bitacora").insert({ reunion_fecha: f, creado_por_nombre: ctx.nombreCompleto, ...row }).select("id").single();
+    if (error) throw error; return data.id;
   };
   const marcarAsis = async (pid, nombre, si) => {
     if (si) await asegurarReu();
-    const { error } = si ? await sb.from("consejo_asistencia").upsert({ reunion_fecha: f, persona_id: pid, nombre }, { onConflict: "reunion_fecha,persona_id" })
+    const creado_en = new Date().toISOString();
+    const { error } = si ? await sb.from("consejo_asistencia").upsert({ reunion_fecha: f, persona_id: pid, nombre, creado_en }, { onConflict: "reunion_fecha,persona_id" })
       : await sb.from("consejo_asistencia").delete().eq("reunion_fecha", f).eq("persona_id", pid);
     if (error) throw error;
-    if (si) cs.d.asistencia.push({ reunion_fecha: f, persona_id: pid, nombre }); else cs.d.asistencia = cs.d.asistencia.filter((a) => !(a.reunion_fecha === f && a.persona_id === pid));
+    if (si) cs.d.asistencia.push({ reunion_fecha: f, persona_id: pid, nombre, creado_en }); else cs.d.asistencia = cs.d.asistencia.filter((a) => !(a.reunion_fecha === f && a.persona_id === pid));
+    return creado_en;
   };
   $("rr-lista").querySelectorAll("[data-p]").forEach((b) => b.addEventListener("click", async () => {
     if (b.disabled) return; const si = !b.classList.contains("on"); b.disabled = true;
     b.classList.toggle("on", si); b.querySelector(".dot2").textContent = si ? "✓" : "";
     try {
-      await marcarAsis(b.dataset.p, b.dataset.n, si);
-      // Llegó después de empezar: queda en la bitácora
-      if (si && iniciada && !reu.terminada_en && f === hoy) { await nuevaLinea({ hora: ahoraHM(), tipo: "nota", texto: `Llegó ${b.dataset.n}` }); return csReunion(); }
+      const t = await marcarAsis(b.dataset.p, b.dataset.n, si);
+      b.querySelector(".rr-hh").textContent = si ? hLocal(t) : "";
+      if (si && enCurso && f === hoy) { await nuevaLinea({ hora: ahoraHM(), tipo: "nota", texto: `Llegó ${b.dataset.n}` }); b.disabled = false; return csReunion(); }
     } catch (e) { alert(e.message); b.classList.toggle("on", !si); b.querySelector(".dot2").textContent = !si ? "✓" : ""; }
     b.disabled = false;
-    $("rr-ah").textContent = `Presentes (${$("rr-lista").querySelectorAll(".att.on").length} de ${lista.length})`;
+    $("rr-cnt").innerHTML = `<b>${$("rr-lista").querySelectorAll(".att.on").length} de ${lista.length}</b> presentes`;
   }));
   let tq;
   $("rr-q").addEventListener("input", (e) => { clearTimeout(tq); tq = setTimeout(async () => {
@@ -8118,81 +8295,121 @@ async function csReunion() {
       csReunion();
     } catch (e) { alert(e.message); }
   });
-  // Bitácora
-  body.querySelectorAll("[data-bt]").forEach((b) => b.addEventListener("click", () => { bit.tipo = b.dataset.bt; csReunion(); }));
-  const msg = $("bt-msg"), falla = (x) => { msg.classList.add("err"); msg.textContent = x; };
-  const horas = () => ({ hora: $("bt-h").value || ahoraHM(), hora_fin: $("bt-h2").value || null });
-  // ---- Temas de esta semana ----
-  const enCurso = iniciada && !reu.terminada_en;
-  const actualizarTema = async (id, row) => { const { error } = await sb.from("consejo_agenda").update(row).eq("id", id); if (error) throw error; };
-  const trasTema = async () => { await cargarAgenda(); await cargarConsejo(); csReunion(); };
-  const conTema = (attr, fn) => body.querySelectorAll(`[${attr}]`).forEach((b) => b.addEventListener("click", async () => {
-    const a = d.items.find((x) => x.id === +b.getAttribute(attr)); if (!a || b.disabled) return;
-    b.disabled = true;
-    try { if ((await fn(a)) !== false) await trasTema(); else b.disabled = false; } catch (e) { b.disabled = false; alert(e.message); }
+
+  // ---- Temas: abrir, borrador que se guarda solo, guardar (crea o actualiza la decisión / tarea / nota) ----
+  const temaDe = (id) => d.items.find((x) => x.id === +id);
+  const recordar = (id) => { const card = body.querySelector(`[data-rt-form="${id}"]`); if (!card) return;
+    const b = rt.borr[id] || (rt.borr[id] = {}); card.querySelectorAll(".rt-x").forEach((x) => { b[x.dataset.k] = x.value; }); };
+  const recordarTodos = () => rt.abiertos.forEach(recordar);
+  body.querySelectorAll("[data-rt-ab],[data-rt-ed]").forEach((b) => b.addEventListener("click", (e) => { e.stopPropagation(); recordarTodos(); rt.abiertos.add(+(b.dataset.rtAb || b.dataset.rtEd)); csReunion(); }));
+  body.querySelectorAll(".rt-card.wait").forEach((c) => c.addEventListener("click", (e) => { if (e.target.closest("button")) return; recordarTodos(); rt.abiertos.add(+c.dataset.rt); csReunion(); }));
+  body.querySelectorAll("[data-rt-cerrar]").forEach((b) => b.addEventListener("click", async () => {
+    const id = +b.dataset.rtCerrar; recordar(id); await guardarBorrador(id); rt.abiertos.delete(id); csReunion();
   }));
-  body.querySelectorAll("[data-rt-ok]").forEach((b) => b.addEventListener("click", () => { cs.agRes = +b.dataset.rtOk; cs.agEdit = null; csReunion(); setTimeout(() => $("rs-x")?.focus(), 0); }));
-  body.querySelector("[data-rs-x]")?.addEventListener("click", () => { cs.agRes = null; csReunion(); });
-  conTema("data-rs-ok", async (a) => {
-    const x = $("rs-x").value.trim(), esDec = $("rs-dec").checked, quien = $("rs-q").value.trim(), tarea = $("rs-tarea").value.trim(), vence = $("rs-v").value || null;
-    if (esDec && !x) { $("rs-msg").classList.add("err"); $("rs-msg").textContent = "Escribe qué se decidió."; $("rs-x").focus(); return false; }
-    if ((tarea || vence) && !quien) { $("rs-msg").classList.add("err"); $("rs-msg").textContent = "¿Quién se encarga?"; $("rs-q").focus(); return false; }
-    await asegurarReu();
-    const hora = ahoraHM(), aBitacora = f <= hoy;   // el día de la reunión (o después) queda en el acta
-    if (aBitacora) await nuevaLinea({ hora, tipo: "tema", texto: a.titulo + (x && !esDec ? " — " + x : ""), ref_id: a.id });
-    if (esDec) {
-      const { data: dd, error } = await sb.from("consejo_decisiones").insert({ fecha: f, reunion: reu.tipo === "Consejo ampliado" ? "Consejo ampliado" : "Consejo", tema: a.titulo.slice(0, 80), texto: x, autor_nombre: ctx.nombreCompleto }).select("id").single();
-      if (error) throw error;
-      if (aBitacora) await nuevaLinea({ hora, tipo: "decision", texto: a.titulo.slice(0, 80) + ": " + x, ref_id: dd.id });
+  body.querySelectorAll("[data-rt-tipo]").forEach((b) => b.addEventListener("click", () => {
+    const id = +b.closest("[data-rt-form]").dataset.rtForm; recordarTodos(); rt.borr[id].res_tipo = b.dataset.rtTipo; guardarBorrador(id); csReunion();
+  }));
+  // Borrador: se guarda en el tema (sin marcarlo tratado) un momento después de dejar de escribir
+  const timers = {};
+  async function guardarBorrador(id) {
+    const a = temaDe(id), b = rt.borr[id]; if (!a || !b || a.estado === "tratado") return;
+    const row = { res_tipo: b.res_tipo || tipoDe(a), resultado: (b.resultado ?? a.resultado ?? "").trim() || null, res_quien: (b.res_quien ?? a.res_quien ?? "").trim() || null, res_vence: (b.res_vence ?? a.res_vence) || null };
+    const { error } = await sb.from("consejo_agenda").update(row).eq("id", id);
+    const el = $(`rt-est-${id}`);
+    if (error) { if (el) el.innerHTML = `<span class="err">${esc(error.message)}</span>`; return; }
+    Object.assign(a, row);
+    if (el) el.innerHTML = `<span class="rt-bor">● Borrador guardado ${h12(ahoraHM())}</span>`;
+  }
+  body.querySelectorAll(".rt-x").forEach((x) => x.addEventListener("input", () => {
+    const id = +x.closest("[data-rt-form]").dataset.rtForm; recordar(id);
+    const a = temaDe(id), el = $(`rt-est-${id}`);
+    if (a?.estado === "tratado") { if (el) el.innerHTML = '<span class="rt-bor">● Cambios sin guardar</span>'; return; }
+    if (el) el.innerHTML = '<span class="rt-bor">● Escribiendo…</span>';
+    clearTimeout(timers[id]); timers[id] = setTimeout(() => guardarBorrador(id), 900);
+  }));
+  body.querySelectorAll("[data-rt-ok]").forEach((b) => b.addEventListener("click", async () => {
+    const id = +b.dataset.rtOk, a = temaDe(id); recordar(id); clearTimeout(timers[id]);
+    const v = val(a), t = v.res_tipo, x = (v.resultado || "").trim(), quien = (v.res_quien || "").trim(), vence = v.res_vence || null;
+    const m = $(`rt-msg-${id}`), falla = (s) => { m.classList.add("err"); m.textContent = s; b.disabled = false; };
+    if (t === "decision" && !x) return falla("Escribe qué se decidió.");
+    if (t === "tarea" && !quien) return falla("¿Quién se encarga?");
+    // Las decisiones guardadas solo las corrige el administrador, y cambiar el tipo borra lo anterior (también solo el administrador)
+    if (a.estado === "tratado" && a.res_ref_id && !ctx.roles.has("admin")) {
+      if (a.res_tipo && a.res_tipo !== t) return falla("Solo el administrador puede cambiar el tipo de un tema ya guardado.");
+      if (t === "decision") return falla("Solo el administrador corrige una decisión ya guardada (se guarda el texto original).");
     }
-    if (quien) {
-      const desc = tarea || a.titulo;
-      const { data: tt, error } = await sb.from("consejo_tareas").insert({ descripcion: desc, responsables: quien, fecha: f, vence, creado_por_nombre: ctx.nombreCompleto }).select("id").single();
-      if (error) throw error;
-      if (aBitacora) await nuevaLinea({ hora, tipo: "pendiente_nuevo", texto: desc + " — " + quien + (vence ? ` (vence ${fmtCorta.format(fromYmd(vence))})` : ""), ref_id: tt.id });
-    }
-    await actualizarTema(a.id, { estado: "tratado", tratado_en: f });
-    cs.agRes = null;
-  });
-  conTema("data-rt-no", (a) => actualizarTema(a.id, { estado: "descartado", tratado_en: f }));
-  conTema("data-rt-re", async (a) => {
-    const salio = bitDe(a);
-    if (salio.length && !ctx.roles.has("admin")) { alert("De este tema salió una decisión o un pendiente. Solo el administrador puede borrarlos: pídele a Joel que lo vuelva a pendiente."); return false; }
-    if (salio.length && !confirm(`Se quitará también lo que salió de este tema:\n${salio.map((b) => "· " + BIT_N[b.tipo] + ": " + b.texto).join("\n")}\n\n¿Seguir?`)) return false;
-    // Lo que salió del tema (decisión / pendiente) se borra con su línea de la bitácora
-    for (const b of salio) {
-      const { error } = await sb.from(b.tipo === "decision" ? "consejo_decisiones" : "consejo_tareas").delete().eq("id", b.ref_id);
-      if (error) throw error;
-      await sb.from("consejo_bitacora").delete().eq("id", b.id);
-    }
-    await sb.from("consejo_bitacora").delete().eq("reunion_fecha", f).eq("tipo", "tema").eq("ref_id", a.id);
-    await actualizarTema(a.id, { estado: "pendiente", tratado_en: null });
-  });
-  body.querySelectorAll("[data-rt-ed]").forEach((b) => b.addEventListener("click", () => { cs.agEdit = +b.dataset.rtEd; csReunion(); }));
-  body.querySelector("[data-re-x]")?.addEventListener("click", () => { cs.agEdit = null; csReunion(); });
-  conTema("data-re-ok", async (a) => {
-    const titulo = $("re-t").value.trim(); if (!titulo) { $("re-t").focus(); return false; }
-    await actualizarTema(a.id, { titulo, categoria: $("re-c").value, quien: $("re-q").value.trim() || null, detalle: $("re-d").value.trim() || null });
-    cs.agEdit = null;
-  });
-  $("bt-ag")?.addEventListener("change", (e) => { const a = agendaPend.find((x) => x.id === +e.target.value); if (a && !$("bt-x").value.trim()) $("bt-x").value = a.titulo; });
-  $("bt-ok")?.addEventListener("click", async () => {
-    const x = $("bt-x").value.trim(); if (!x) return $("bt-x").focus();
-    $("bt-ok").disabled = true;
+    b.disabled = true;
     try {
       await asegurarReu();
-      if (t === "tema") {
-        const agId = +($("bt-ag")?.value || 0);
-        await nuevaLinea({ ...horas(), tipo: "tema", texto: x, ref_id: agId || null });
-        if (agId) await sb.from("consejo_agenda").update({ estado: "tratado", tratado_en: f }).eq("id", agId);
-      } else if (t === "nota") {
+      const hora = a.res_hora || ahoraHM(), aBitacora = f <= hoy;
+      let ref = a.estado === "tratado" ? a.res_ref_id : null;
+      const antes = a.estado === "tratado" && a.res_tipo ? a.res_tipo : null;
+      // Cambió de tipo: se quita lo anterior (y su línea en la bitácora)
+      if (ref && antes && antes !== t) {
+        const { error } = await sb.from(RES_TABLA[antes]).delete().eq("id", ref); if (error) throw error;
+        await sb.from("consejo_bitacora").delete().eq("reunion_fecha", f).eq("tipo", RES_BIT[antes]).eq("ref_id", ref);
+        ref = null;
+      }
+      const reunion = reu.tipo === "Consejo ampliado" ? "Consejo ampliado" : "Consejo";
+      const row = t === "decision" ? { fecha: f, reunion, tema: a.titulo.slice(0, 80), texto: x }
+        : t === "tarea" ? { descripcion: x || a.titulo, responsables: quien, fecha: f, vence }
+        : { fecha: f, tema: a.titulo.slice(0, 80), texto: x || a.titulo };
+      if (ref) {
+        const { error } = await sb.from(RES_TABLA[t]).update(t === "decision" ? { tema: row.tema, texto: x, editado_en: new Date().toISOString() } : row).eq("id", ref); if (error) throw error;
+      } else {
+        const { data: nr, error } = await sb.from(RES_TABLA[t]).insert(t === "decision" ? { ...row, autor_nombre: ctx.nombreCompleto } : t === "tarea" ? { ...row, creado_por_nombre: ctx.nombreCompleto } : { ...row, autor_nombre: ctx.nombreCompleto }).select("id").single();
+        if (error) throw error; ref = nr.id;
+      }
+      if (aBitacora) {
+        const texto = t === "decision" ? `${a.titulo.slice(0, 80)}: ${x}` : t === "tarea" ? `${x || a.titulo} — ${quien}${vence ? ` (vence ${fmtCorta.format(fromYmd(vence))})` : ""}` : `${a.titulo}${x && x !== a.titulo ? " — " + x : ""}`;
+        const ya = log.find((l) => l.tipo === RES_BIT[t] && l.ref_id === ref);
+        if (ya) { const { error } = await sb.from("consejo_bitacora").update({ texto }).eq("id", ya.id); if (error) throw error; }
+        else await nuevaLinea({ hora, tipo: RES_BIT[t], texto, ref_id: ref });
+      }
+      const { error } = await sb.from("consejo_agenda").update({ estado: "tratado", tratado_en: f, res_tipo: t, resultado: x || null, res_quien: t === "tarea" ? quien : null, res_vence: t === "tarea" ? vence : null, res_hora: hora, res_ref_id: ref }).eq("id", id);
+      if (error) throw error;
+      rt.abiertos.delete(id); delete rt.borr[id];
+      await cargarAgenda(); await cargarConsejo(); csReunion();
+    } catch (e) { falla(e.message + (/res_tipo|resultado/.test(e.message) ? " (falta ejecutar 38_reunion_consejo_v2.sql)" : "")); }
+  }));
+  body.querySelectorAll("[data-rt-no]").forEach((b) => b.addEventListener("click", async (e) => {
+    e.stopPropagation(); const a = temaDe(b.dataset.rtNo);
+    if (!confirm(`¿«${a.titulo}» ya no aplica?`)) return;
+    const { error } = await sb.from("consejo_agenda").update({ estado: "descartado", tratado_en: f }).eq("id", a.id); if (error) return alert(error.message);
+    await cargarAgenda(); csReunion();
+  }));
+  // Tema nuevo en la reunión
+  $("rt-mas")?.addEventListener("click", () => { recordarTodos(); rt.nuevo = true; csReunion(); setTimeout(() => $("rt-nt")?.focus(), 0); });
+  $("rt-nx")?.addEventListener("click", () => { recordarTodos(); rt.nuevo = false; csReunion(); });
+  body.querySelectorAll("#rt-nc [data-c]").forEach((b) => b.addEventListener("click", () => { rt.nuevoCat = b.dataset.c; body.querySelectorAll("#rt-nc [data-c]").forEach((x) => x.classList.toggle("on", x === b)); }));
+  $("rt-nok")?.addEventListener("click", async () => {
+    const t = $("rt-nt").value.trim(); if (!t) return $("rt-nt").focus();
+    recordarTodos();
+    const { data: n, error } = await sb.from("consejo_agenda").insert({ titulo: t, categoria: rt.nuevoCat, res_tipo: rt.nuevoCat, reunion_fecha: f, creado_por_nombre: ctx.nombreCompleto }).select("id").single();
+    if (error) return alert(error.message);
+    rt.nuevo = false; rt.abiertos.add(n.id); await cargarAgenda(); csReunion();
+  });
+  $("rt-nt")?.addEventListener("keydown", (e) => e.key === "Enter" && $("rt-nok").click());
+
+  // ---- Bitácora a mano ----
+  $("bt-tog").addEventListener("click", () => { recordarTodos(); bit.abierto = !bit.abierto; csReunion(); });
+  body.querySelectorAll("[data-bt]").forEach((b) => b.addEventListener("click", () => { recordarTodos(); bit.tipo = b.dataset.bt; csReunion(); }));
+  const msg = $("bt-msg"), falla = (x) => { msg.classList.add("err"); msg.textContent = x; };
+  const horas = () => ({ hora: $("bt-h").value || ahoraHM(), hora_fin: $("bt-h2").value || null });
+  $("bt-ok")?.addEventListener("click", async () => {
+    const x = $("bt-x").value.trim(); if (!x) return $("bt-x").focus();
+    $("bt-ok").disabled = true; recordarTodos();
+    try {
+      await asegurarReu();
+      if (tb === "tema") await nuevaLinea({ ...horas(), tipo: "tema", texto: x });
+      else if (tb === "nota") {
         const { data: n, error } = await sb.from("consejo_notas").insert({ fecha: f, texto: x, autor_nombre: ctx.nombreCompleto }).select("id").single(); if (error) throw error;
         await nuevaLinea({ ...horas(), tipo: "nota", texto: x, ref_id: n.id });
-      } else if (t === "decision") {
+      } else if (tb === "decision") {
         const tema = $("bt-tema").value.trim() || null;
         const { data: dd, error } = await sb.from("consejo_decisiones").insert({ fecha: f, reunion: reu.tipo === "Consejo ampliado" ? "Consejo ampliado" : "Consejo", tema, texto: x, autor_nombre: ctx.nombreCompleto }).select("id").single(); if (error) throw error;
         await nuevaLinea({ ...horas(), tipo: "decision", texto: (tema ? tema + ": " : "") + x, ref_id: dd.id });
-      } else if (t === "pendiente_nuevo") {
+      } else if (tb === "pendiente_nuevo") {
         const resp = $("bt-resp").value.trim() || null;
         const { data: tt, error } = await sb.from("consejo_tareas").insert({ descripcion: x, responsables: resp, fecha: f, vence: $("bt-v").value || null, creado_por_nombre: ctx.nombreCompleto }).select("id").single(); if (error) throw error;
         await nuevaLinea({ ...horas(), tipo: "pendiente_nuevo", texto: x + (resp ? " — " + resp : "") + ($("bt-v").value ? ` (vence ${fmtCorta.format(fromYmd($("bt-v").value))})` : ""), ref_id: tt.id });
@@ -8201,13 +8418,12 @@ async function csReunion() {
     } catch (e) { $("bt-ok").disabled = false; falla(e.message); }
   });
   $("bt-x")?.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.tagName === "INPUT") $("bt-ok").click(); });
-  // Pendiente completado: buscar y tocar
   const pintaRes = (q) => {
     const re = patronBusqueda(q || "");
     const xs = abiertas.filter((x) => coincide(re, x.descripcion, x.responsables)).slice(0, 12);
     $("bt-res").innerHTML = xs.map((x) => `<div class="li"><div><b>${esc(x.descripcion)}</b><div class="muted">${esc(x.responsables || "")}${x.vence ? " · vence " + fmtCorta.format(fromYmd(x.vence)) : ""}</div></div><button class="btn-sec mini" data-hecho="${x.id}">✓ Hecho</button></div>`).join("") || '<div class="muted">No hay pendientes que coincidan.</div>';
     $("bt-res").querySelectorAll("[data-hecho]").forEach((b) => b.addEventListener("click", async () => {
-      const tt = abiertas.find((x) => x.id === +b.dataset.hecho); b.disabled = true;
+      const tt = abiertas.find((x) => x.id === +b.dataset.hecho); b.disabled = true; recordarTodos();
       try {
         await asegurarReu();
         const { error } = await sb.from("consejo_tareas").update({ completado: true }).eq("id", tt.id); if (error) throw error;
@@ -8217,18 +8433,22 @@ async function csReunion() {
     }));
   };
   if ($("bt-q")) { pintaRes(""); $("bt-q").addEventListener("input", (e) => pintaRes(e.target.value)); }
-  // Cambiar la hora o quitar una línea (también deshace lo que creó)
   body.querySelectorAll("[data-bh]").forEach((b) => b.addEventListener("click", async () => {
     const x = log.find((y) => y.id === +b.dataset.bh);
     const v = prompt("Hora (ej. 19:15). Para un rango: 19:15-19:45", String(x.hora).slice(0, 5) + (x.hora_fin ? "-" + String(x.hora_fin).slice(0, 5) : "")); if (v === null) return;
     const m = v.trim().match(/^(\d{1,2}):(\d{2})(?:\s*[-–]\s*(\d{1,2}):(\d{2}))?$/);
     if (!m) return alert("Escribe la hora como 19:15 o 19:15-19:45");
-    const { error } = await sb.from("consejo_bitacora").update({ hora: `${m[1].padStart(2, "0")}:${m[2]}`, hora_fin: m[3] ? `${m[3].padStart(2, "0")}:${m[4]}` : null }).eq("id", x.id);
-    if (error) return alert(error.message); csReunion();
+    const hora = `${m[1].padStart(2, "0")}:${m[2]}`;
+    const { error } = await sb.from("consejo_bitacora").update({ hora, hora_fin: m[3] ? `${m[3].padStart(2, "0")}:${m[4]}` : null }).eq("id", x.id);
+    if (error) return alert(error.message);
+    // La hora del tema sigue a su línea
+    const t = d.items.find((a) => a.res_ref_id === x.ref_id && RES_BIT[a.res_tipo] === x.tipo); if (t) await sb.from("consejo_agenda").update({ res_hora: hora }).eq("id", t.id);
+    recordarTodos(); await cargarAgenda(); csReunion();
   }));
   body.querySelectorAll("[data-bdel]").forEach((b) => b.addEventListener("click", async () => {
     const x = log.find((y) => y.id === +b.dataset.bdel);
-    const extra = { nota: "También se borra la nota.", decision: "También se borra la decisión.", pendiente_nuevo: "También se borra el pendiente.", pendiente_hecho: "El pendiente vuelve a quedar abierto.", tema: x.ref_id ? "El tema vuelve a la agenda." : "" }[x.tipo] || "";
+    const tema = d.items.find((a) => a.res_ref_id && a.res_ref_id === x.ref_id && RES_BIT[a.res_tipo] === x.tipo);
+    const extra = tema ? `El tema «${tema.titulo}» vuelve a quedar por tratar (lo que escribiste se mantiene).` : { nota: "También se borra la nota.", decision: "También se borra la decisión.", pendiente_nuevo: "También se borra el pendiente.", pendiente_hecho: "El pendiente vuelve a quedar abierto.", tema: x.ref_id ? "El tema vuelve a la agenda." : "" }[x.tipo] || "";
     if (!confirm(`¿Quitar esta línea de la bitácora? ${extra}`)) return;
     if (x.ref_id) {
       if (x.tipo === "nota") await sb.from("consejo_notas").delete().eq("id", x.ref_id);
@@ -8237,23 +8457,129 @@ async function csReunion() {
       if (x.tipo === "pendiente_hecho") await sb.from("consejo_tareas").update({ completado: false }).eq("id", x.ref_id);
       if (x.tipo === "tema") await sb.from("consejo_agenda").update({ estado: "pendiente", tratado_en: null }).eq("id", x.ref_id);
     }
+    if (tema) await sb.from("consejo_agenda").update({ estado: "pendiente", tratado_en: null, res_ref_id: null, res_hora: null }).eq("id", tema.id);
     const { error } = await sb.from("consejo_bitacora").delete().eq("id", x.id); if (error) return alert(error.message);
-    await cargarConsejo(); await cargarAgenda(); csReunion();
+    recordarTodos(); await cargarConsejo(); await cargarAgenda(); csReunion();
   }));
-  // Acta
+
+  // ---- Informe financiero ----
+  const fmsg = (t, err) => { const m = $("fz-msg"); m.classList.toggle("err", !!err); m.textContent = t; };
+  const num = (s) => { const v = String(s || "").replace(/[$\s]/g, "").replace(/\.(?=\d{3}(\D|$))/g, "").replace(",", "."); return v === "" ? null : (isNaN(+v) ? NaN : +v); };
+  $("fz-ok").addEventListener("click", async () => {
+    const ing = num($("fz-in").value), egr = num($("fz-eg").value);
+    if (Number.isNaN(ing) || Number.isNaN(egr)) return fmsg("Escribe los montos solo con números (ej.: 14820.50).", true);
+    try { recordarTodos(); await asegurarReu({ finanzas_mes: $("fz-mes").value.trim() || null, finanzas_ingresos: ing, finanzas_egresos: egr, finanzas_nota: $("fz-n").value.trim() || null }); fmsg("✓ Guardado"); }
+    catch (e) { fmsg(e.message, true); }
+  });
+  $("fz-file")?.addEventListener("change", async (e) => {
+    const file = e.target.files[0]; if (!file) return;
+    if (file.size > 25 * 1024 * 1024) return fmsg("El archivo pasa de 25 MB.", true);
+    fmsg("Subiendo…");
+    const limpio = file.name.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^\w.-]+/g, "_");
+    const path = `finanzas/${f}/${Date.now()}-${limpio}`;
+    const up = await sb.storage.from("consejo").upload(path, file, { contentType: file.type || "application/octet-stream" });
+    if (up.error) return fmsg(up.error.message + (/bucket/i.test(up.error.message) ? " (falta ejecutar 38_reunion_consejo_v2.sql)" : ""), true);
+    try { recordarTodos(); await asegurarReu({ finanzas_archivo: path, finanzas_nombre: file.name }); csReunion(); } catch (er) { fmsg(er.message, true); }
+  });
+  $("fz-ver")?.addEventListener("click", async () => {
+    const { data, error } = await sb.storage.from("consejo").createSignedUrl(fz.finanzas_archivo, 3600); if (error) return fmsg(error.message, true);
+    window.open(data.signedUrl, "_blank");
+  });
+  $("fz-del")?.addEventListener("click", async () => {
+    if (!confirm("¿Quitar el informe financiero de esta reunión?")) return;
+    await sb.storage.from("consejo").remove([fz.finanzas_archivo]);
+    try { recordarTodos(); await asegurarReu({ finanzas_archivo: null, finanzas_nombre: null }); csReunion(); } catch (e) { fmsg(e.message, true); }
+  });
+
+  // ---- Terminar y enviar el resumen ----
   const rmsg = $("rr-msg"), aviso = (x, err) => { rmsg.classList.toggle("err", !!err); rmsg.textContent = x; };
+  $("rr-incl").addEventListener("change", async (e) => { try { await asegurarReu({ informe_en_correo: e.target.checked }); } catch (er) { aviso(er.message, true); e.target.checked = !e.target.checked; } });
+  const pendientesAbiertos = () => { recordarTodos(); return [...rt.abiertos].filter((id) => { const a = temaDe(id), b = rt.borr[id]; return a && b && a.estado === "tratado" && ((b.resultado ?? a.resultado ?? "") !== (a.resultado ?? "") || (b.res_tipo || tipoDe(a)) !== tipoDe(a)); }); };
   $("rr-vista").addEventListener("click", async () => {
-    aviso("Armando el acta…");
+    aviso("Armando el resumen…");
     try { const r = await llamarCorreo({ accion: "acta_vista", fecha: f }); aviso(""); vistaCorreo(r.asunto, r.para, r.html); } catch (e) { aviso(e.message, true); }
   });
   $("rr-fin").addEventListener("click", async () => {
-    if (!confirm(`¿Terminar la reunión del ${fmtCorta.format(fromYmd(f))} y enviar el acta a todo el Consejo?`)) return;
-    $("rr-fin").disabled = true; aviso("Enviando el acta…");
+    if (pendientesAbiertos().length && !confirm("Hay cambios en un tema que todavía no guardaste. ¿Enviar el resumen igual?")) return;
+    for (const id of rt.abiertos) await guardarBorrador(id);
+    if (!confirm(`¿Terminar la reunión del ${fmtCorta.format(fromYmd(f))} y enviar el resumen a todo el Consejo?`)) return;
+    $("rr-fin").disabled = true; aviso("Enviando el resumen…");
     try {
-      if (!reu.terminada_en && !log.some((x) => x.tipo === "fin")) { await asegurarReu(); await nuevaLinea({ hora: f === hoy ? ahoraHM() : (log[log.length - 1]?.hora_fin || log[log.length - 1]?.hora || "21:00"), tipo: "fin", texto: null }); }
-      const r = await llamarCorreo({ accion: "acta_enviar", fecha: f }); aviso(`✓ Acta enviada a ${r.enviados} persona(s).`); await cargarAgenda(); setTimeout(csReunion, 1500);
+      if (!reu.terminada_en && !fin) { await asegurarReu(); await nuevaLinea({ hora: f === hoy ? ahoraHM() : (log[log.length - 1]?.hora_fin || log[log.length - 1]?.hora || "21:00"), tipo: "fin", texto: null }); }
+      // Los temas sin tratar pasan a la próxima reunión
+      if (pend.length) await sb.from("consejo_agenda").update({ reunion_fecha: null }).in("id", pend.map((a) => a.id)).lte("reunion_fecha", f);
+      const r = await llamarCorreo({ accion: "acta_enviar", fecha: f }); aviso(`✓ Resumen enviado a ${r.enviados} persona(s).`); await cargarAgenda(); setTimeout(csReunion, 1500);
     } catch (e) { aviso(e.message, true); $("rr-fin").disabled = false; }
   });
+}
+
+// ---- Informe de 3 meses (botón en la Reunión): domingos, IGHO, clases, bautizos y quiénes sirven ----
+const MES_CORTO = new Intl.DateTimeFormat("es-EC", { month: "short" });
+function rango3Meses() {
+  const h = new Date(); const fin = new Date(h.getFullYear(), h.getMonth(), 0), ini = new Date(h.getFullYear(), h.getMonth() - 3, 1);
+  return [ymd(ini), ymd(fin)];
+}
+const pct1 = (n, d) => (d ? Math.round((n / d) * 1000) / 10 : 0);
+const coma = (n) => String(n).replace(".", ",");
+async function pintarInforme3(el) {
+  const [desde, hasta] = rango3Meses();
+  try {
+    if (!cs.inf || cs.inf.desde !== desde) {
+      const { data, error } = await sb.rpc("consejo_informe", { p_desde: desde, p_hasta: hasta });
+      if (error) throw new Error(error.message + (/consejo_informe/.test(error.message) ? " (falta ejecutar 38_reunion_consejo_v2.sql)" : ""));
+      cs.inf = data;
+    }
+  } catch (e) { el.innerHTML = `<div class="soon">${esc(e.message)}</div>`; return; }
+  const I = cs.inf, doms = I.domingos || [];
+  const meses = [0, 1, 2].map((k) => { const dd = fromYmd(desde); dd.setMonth(dd.getMonth() + k); return ymd(dd).slice(0, 7); });
+  const promMes = meses.map((m) => { const xs = doms.filter((x) => x.fecha.startsWith(m)); return xs.length ? Math.round(xs.reduce((a, x) => a + x.total, 0) / xs.length) : null; });
+  const pm = promMes.filter((x) => x != null), cambioDom = pm.length >= 2 ? Math.round(((pm[pm.length - 1] - pm[0]) / pm[0]) * 100) : null;
+  const ig = I.igho, cambioIg = ig.miembros_inicio ? Math.round(((ig.miembros - ig.miembros_inicio) / ig.miembros_inicio) * 1000) / 10 : null;
+  const B = I.bautizos, S = I.servicio, base = S.base || 1;
+  const flecha = (n) => n == null ? "" : `<small class="${n >= 0 ? "up" : "down"}">${n >= 0 ? "▲" : "▼"} ${coma(Math.abs(n))}%</small>`;
+  const nomMes = (m) => capi(MES_CORTO.format(fromYmd(m + "-01")).replace(".", ""));
+  // Línea de asistencia dominical
+  const W = 760, H = 230, L = 44, T = 16, Bm = 34;
+  const vals = doms.map((x) => x.total), mx = Math.ceil((Math.max(...vals, 10) * 1.08) / 50) * 50, mn = Math.max(0, Math.floor((Math.min(...vals, mx) * 0.9) / 50) * 50);
+  const X = (i) => L + (doms.length > 1 ? (i * (W - L - 16)) / (doms.length - 1) : (W - L) / 2), Y = (v) => T + ((mx - v) / (mx - mn || 1)) * (H - T - Bm);
+  const pasos = []; for (let v = mn; v <= mx; v += 50) pasos.push(v);
+  const pts = doms.map((x, i) => `${X(i).toFixed(1)},${Y(x.total).toFixed(1)}`).join(" ");
+  const lineSvg = doms.length ? `<svg viewBox="0 0 ${W} ${H}" class="inf-svg">${pasos.map((v) => `<line x1="${L}" x2="${W - 10}" y1="${Y(v)}" y2="${Y(v)}" class="g"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end" class="ax">${v}</text>`).join("")}
+      <polygon points="${X(0)},${Y(mn)} ${pts} ${X(doms.length - 1)},${Y(mn)}" class="area"/><polyline points="${pts}" class="ln"/>
+      ${doms.map((x, i) => `<circle cx="${X(i)}" cy="${Y(x.total)}" r="3.5" class="pt"><title>${fmtCorta.format(fromYmd(x.fecha))}: ${x.total}</title></circle><text x="${X(i)}" y="${H - 12}" text-anchor="middle" class="ax">${fmtCorta.format(fromYmd(x.fecha)).replace(".", "")}</text>`).join("")}
+      <text x="${X(doms.length - 1) - 6}" y="${Y(vals[vals.length - 1]) - 10}" text-anchor="end" class="lb">${vals[vals.length - 1]}</text></svg>` : '<div class="muted">No hay conteos de domingo en estos meses.</div>';
+  // Barras de IGHO por mes: promedio de asistentes por reunión
+  const im = meses.map((m) => I.igho_meses.find((x) => x.mes === m) || { mes: m, reuniones: 0, ighos: 0, asistentes: 0 });
+  const prom = im.map((x) => (x.reuniones ? Math.round(x.asistentes / x.reuniones) : 0)), pmax = Math.max(...prom, 1);
+  const igSvg = `<svg viewBox="0 0 460 250" class="inf-svg"><line x1="20" x2="450" y1="210" y2="210" class="g"/>${im.map((x, i) => { const h = (prom[i] / pmax) * 170, xx = 40 + i * 145;
+      return `<rect x="${xx}" y="${210 - h}" width="90" height="${h}" class="ibar"/><text x="${xx + 45}" y="${204 - h}" text-anchor="middle" class="lb">${x.reuniones ? prom[i] : "—"}</text>
+        <text x="${xx + 45}" y="228" text-anchor="middle" class="ax">${nomMes(x.mes)}</text><text x="${xx + 45}" y="244" text-anchor="middle" class="ax">${x.reuniones} reun. · ${x.ighos}/${ig.activos} IGHO</text>`; }).join("")}</svg>`;
+  const serv = [["Kidz", S.kidz], ["Anfitriones", S.anfitriones], ["Arco Worship", S.worship], ["Equipo de Bienvenida", S.bienvenida], ["Líderes de IGHO", S.lideres_igho], ["Apoyos de IGHO", S.apoyos_igho]];
+  const smax = Math.max(...serv.map(([, n]) => pct1(n, base)), 1) * 1.15;
+  const pctBaut = pct1(B.igho_bautizados, B.igho_miembros), pctNuevos = pct1(B.nuevos_bautizados, B.nuevos);
+  el.innerHTML = `<div class="inf-head"><b>Informe de 3 meses · ${capi(fmtMes.format(fromYmd(desde)).replace(/ de \d+$/, ""))} – ${fmtMes.format(fromYmd(hasta))}</b><span class="muted">Los últimos 3 meses completos · ${fmtCorta.format(fromYmd(desde))} al ${fmtCorta.format(fromYmd(hasta))}</span></div>
+    <div class="inf-kpis">
+      <div class="inf-k k1"><div class="n">${I.promedio_domingo || "—"}${flecha(cambioDom)}</div><div class="t">Promedio dominical</div><div class="s">${doms.length} domingos${cambioDom != null ? ` · ${nomMes(meses[promMes.findLastIndex((x) => x != null)])} vs ${nomMes(meses[promMes.findIndex((x) => x != null)])}` : ""}</div></div>
+      <div class="inf-k k2"><div class="n">${ig.miembros}${flecha(cambioIg)}</div><div class="t">Miembros en IGHO</div><div class="s">${ig.miembros_inicio} → ${ig.miembros} · ${ig.activos} IGHO${ig.nuevos ? ` (${ig.nuevos} nuevo${ig.nuevos === 1 ? "" : "s"})` : ""}</div></div>
+      <div class="inf-k k3"><div class="n">${B.periodo}</div><div class="t">Bautizos</div><div class="s">${B.nuevos ? `${coma(pctNuevos)}% de los ${B.nuevos} nuevos del periodo` : "en el periodo"}</div></div>
+      <div class="inf-k k4"><div class="n">${Math.round(pct1(S.total, base))}%</div><div class="t">Sirven en un ministerio</div><div class="s">${S.total} personas de ${S.base} (promedio dominical)</div></div></div>
+    <div class="inf-g2">
+      <div class="tb-panel"><h3>Asistencia dominical</h3><div class="hint">Conteo final de cada domingo (adultos + niños de Kidz)</div>${lineSvg}
+        <div class="inf-leg">${meses.map((m, i) => `<span>${nomMes(m)}: <b>${promMes[i] ?? "—"}</b> prom.</span>`).join("")}</div></div>
+      <div class="tb-panel"><h3>IGHO: asistencia y crecimiento</h3><div class="hint">Promedio de asistentes por reunión registrada</div>${igSvg}
+        <div class="inf-leg"><span>Entraron <b>${ig.entraron}</b></span><span>Salieron <b>${ig.salieron}</b></span><span>Miembros <b>${ig.miembros_inicio} → ${ig.miembros}</b></span></div></div></div>
+    <div class="inf-g2 b">
+      <div class="tb-panel"><h3>Personas que sirven</h3><div class="hint">% de la asistencia dominical promedio (${S.base})</div>
+        ${serv.map(([n, v]) => `<div class="inf-hb"><span>${n}</span><div class="b"><div style="width:${Math.min(100, (pct1(v, base) / smax) * 100)}%"></div></div><b>${coma(pct1(v, base))}%</b><small>${v}</small></div>`).join("")}
+        <div class="inf-hb tot"><span><b>Total (sin repetir)</b></span><div class="b"><div style="width:100%"></div></div><b>${coma(pct1(S.total, base))}%</b><small>${S.total}</small></div></div>
+      <div><div class="tb-panel"><h3>Clases nuevas</h3><div class="hint">Iniciadas en el periodo</div>
+          ${I.clases.length ? `<table class="inf-tb"><tr><th>Clase</th><th>Inicio</th><th class="r">Inscritos</th><th class="r">Terminaron</th></tr>
+            ${I.clases.map((c) => `<tr><td>${esc(c.nombre)}</td><td>${fmtCorta.format(fromYmd(c.inicio))}</td><td class="r">${c.inscritos}</td><td class="r">${c.terminaron} · <b>${Math.round(pct1(c.terminaron, c.inscritos))}%</b></td></tr>`).join("")}</table>` : '<div class="muted">No empezó ninguna clase en estos meses.</div>'}</div>
+        <div class="tb-panel"><h3>Bautizos</h3><div class="inf-don">
+          <svg viewBox="0 0 42 42" width="118" height="118"><circle cx="21" cy="21" r="15.9" class="dg"/><circle cx="21" cy="21" r="15.9" class="dv" stroke-dasharray="${pctBaut} ${100 - pctBaut}" transform="rotate(-90 21 21)"/><text x="21" y="24" text-anchor="middle" class="dt">${Math.round(pctBaut)}%</text></svg>
+          <div><b>${Math.round(pctBaut)}%</b> de los miembros de IGHO están bautizados (${B.igho_bautizados} de ${B.igho_miembros})<br>
+            <b>${B.periodo}</b> bautizos en el periodo${Object.keys(B.por_mes || {}).length ? ": " + Object.entries(B.por_mes).sort().map(([m, n]) => `${n} en ${nomMes(m).toLowerCase()}`).join(" · ") : ""}<br>
+            <b>${coma(pctNuevos)}%</b> de los nuevos del periodo se bautizaron (${B.nuevos_bautizados} de ${B.nuevos})</div></div></div></div></div>`;
 }
 
 // ---- Reunión del Consejo → Notas: lo que no es una decisión ----
@@ -8866,7 +9192,7 @@ async function revisarCenso(x) {
 // ===================================================================
 // AVISOS: notificaciones al teléfono + campana dentro de la app
 // ===================================================================
-const VERSION_APP = "9-dic · v32";
+const VERSION_APP = "11-dic · v33";
 const FUNCION_AVISOS = "swift-action"; // Edge Function en Supabase (se muestra como «notificar»)
 const av = { lista: [], noLeidas: 0, timer: null };
 const IR_A = [["", "Página principal"], ["domingo", "Este domingo"], ["anfitriones", "Anfitriones"], ["bienvenida", "Bienvenida"], ["igho", "Mi IGHO"], ["kidz", "Kidz"], ["worship", "Arco Worship"], ["formacion", "Formación Cristiana"], ["stand", "Stand de información"]];
