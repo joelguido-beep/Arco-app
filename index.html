@@ -690,7 +690,10 @@
   .cumple-hoy span { display: block; font-size: 13px; opacity: .7; margin-top: 2px; }
   .cumple-pide { background: var(--surface); border-radius: 4px; padding: 16px 18px; margin: -30px 0 22px; }
   .cumple-pide b { display: block; font-size: 17px; } .cumple-pide > span { display: block; color: var(--ink-2); font-size: 13px; margin: 4px 0 10px; }
-  .cumple-pide input { margin: 0; } .cumple-pide .btn-sec { margin-top: 10px; } .cumple-pide.ok-c { color: var(--green); }
+  .cumple-pide input { margin: 0 0 8px; } .cumple-pide label { margin-top: 4px; }
+  .link-btn { background: none; border: 0; color: var(--royal); font: inherit; font-size: 14px; text-decoration: underline; padding: 12px 0 0; width: 100%; cursor: pointer; }
+  [data-tema="oscuro"] .link-btn { color: #9BACD8; }
+  #login-msg.ok-msg { color: var(--green); } .cumple-pide .btn-sec { margin-top: 10px; } .cumple-pide.ok-c { color: var(--green); }
   .cumple-panel .li.hoy b { color: var(--warn); }
   .sr-cumple { background: linear-gradient(120deg, #FBC48E, #F98513); color: var(--ink-dark); border-radius: 4px; padding: 12px 14px; margin-top: 12px; font-size: 16px; }
   .sr-cumple span { display: block; font-size: 13px; opacity: .75; }
@@ -932,6 +935,15 @@
       <label for="password">Contraseña</label>
       <input id="password" type="password" autocomplete="current-password" required>
       <button class="btn-primary" id="login-btn" type="submit">Ingresar</button>
+      <button class="link-btn" type="button" id="olv-abrir">¿Olvidaste tu contraseña?</button>
+    </form>
+    <form id="olv-form" class="hidden">
+      <p class="sub" style="margin-top:0">Escribe tu celular y tu fecha de nacimiento. Si coinciden con tu cuenta, te enviamos una contraseña temporal al correo de tu cuenta.</p>
+      <label for="olv-tel">Tu celular</label><input id="olv-tel" type="tel" inputmode="tel" autocomplete="tel" placeholder="09…" required>
+      <label for="olv-f">Tu fecha de nacimiento</label><input id="olv-f" type="date" required>
+      <button class="btn-primary" id="olv-btn" type="submit">Enviarme una contraseña temporal</button>
+      <button class="btn-sec" type="button" id="olv-cancel" style="width:100%">Volver a ingresar</button>
+      <div class="hint" style="margin-top:12px">¿No tienes correo en tu cuenta o no te llega? Pide ayuda a tu líder de IGHO o al administrador de la app.</div>
     </form>
     <form id="reg-form" class="hidden">
       <p class="sub" style="margin-top:0">Crea tu cuenta para registrar a tus hijos en Arco Kidz y tener su código QR.</p>
@@ -3057,6 +3069,7 @@ async function abrirPerfil() {
           <label>Fecha de nacimiento</label><input id="pf-f" type="date" max="${ymd(new Date())}" value="${esc(yo.fecha_nacimiento || "")}">
           ${mc.error ? "" : `<label>Correo electrónico</label><input id="pf-e" type="email" inputmode="email" autocomplete="email" value="${esc(mc.data || "")}" placeholder="tu@correo.com">
           ${ctx.roles.has("anciano") || ctx.roles.has("admin") || ctx.roles.has("lider_ministerio") ? '<div class="hint" style="margin:-4px 0 8px">Aquí te llegan los recordatorios del calendario y el resumen de la reunión del Consejo.</div>' : ""}`}
+          <div class="hint" style="margin:-4px 0 8px">Con tu celular, tu fecha de nacimiento y tu correo puedes recuperar tu contraseña si la olvidas («¿Olvidaste tu contraseña?» al ingresar).</div>
           <button class="btn-primary" id="pf-ok">Guardar mis datos</button>`}
       <div class="ok" id="pf-msg"></div></div>
     <div class="panel"><h4>Apariencia</h4>
@@ -5701,6 +5714,41 @@ function verNinoPadre(n, notaActual, fecha) {
 }
 
 // =================== REGISTRO DE PADRES (pantalla de ingreso) ===================
+// ---------- ¿Olvidaste tu contraseña? (Edge Function «olvide-clave») ----------
+const FUNCION_CLAVE = "olvide-clave";
+function verLogin(cual) {
+  $("login-form").classList.toggle("hidden", cual !== "login");
+  $("olv-form").classList.toggle("hidden", cual !== "olvide");
+  $("reg-form").classList.toggle("hidden", cual !== "registro");
+  $("reg-abrir").classList.toggle("hidden", cual !== "login");
+  $("login-msg").textContent = ""; $("login-msg").classList.remove("ok-msg");
+}
+$("olv-abrir").addEventListener("click", () => {
+  const u = $("email").value.trim();
+  if (u && !u.includes("@")) $("olv-tel").value = u;
+  $("olv-f").max = ymd(new Date());
+  verLogin("olvide");
+});
+$("olv-cancel").addEventListener("click", () => verLogin("login"));
+$("olv-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const msg = $("login-msg"), tel = normalizarTelefono($("olv-tel").value), f = $("olv-f").value;
+  msg.classList.remove("ok-msg");
+  if (!/^09\d{8}$/.test(tel)) return (msg.textContent = "Escribe tu celular de 10 dígitos (09…).");
+  if (!f) return (msg.textContent = "Elige tu fecha de nacimiento.");
+  $("olv-btn").disabled = true; msg.textContent = "Enviando…";
+  const { data, error } = await sb.functions.invoke(FUNCION_CLAVE, { body: { telefono: tel, fecha: f } });
+  $("olv-btn").disabled = false;
+  if (error || data?.error) {
+    let m = data?.error || "";
+    if (!m && error) { try { m = (await error.context.json()).error || ""; } catch (_) {} }
+    return (msg.textContent = m || "No se pudo enviar. Revisa tu conexión e inténtalo otra vez.");
+  }
+  verLogin("login");
+  $("email").value = tel;
+  msg.classList.add("ok-msg");
+  msg.textContent = (data?.mensaje || "Revisa tu correo.") + " Luego ingresa aquí con tu celular y esa contraseña.";
+});
 $("reg-abrir").addEventListener("click", () => { $("login-form").classList.add("hidden"); $("reg-abrir").classList.add("hidden"); $("reg-form").classList.remove("hidden"); $("login-msg").textContent = ""; });
 $("reg-cancel").addEventListener("click", () => { $("login-form").classList.remove("hidden"); $("reg-abrir").classList.remove("hidden"); $("reg-form").classList.add("hidden"); $("login-msg").textContent = ""; });
 $("reg-form").addEventListener("submit", async (e) => {
@@ -6744,9 +6792,7 @@ async function revisarMiCumple() {
   const { data, error } = await sb.rpc("mi_cumpleanos");
   if (error || !data?.[0]?.tiene_persona) return;
   const fnac = data[0].fecha, h = hoy0();
-  if (fnac) {
-    const c = cumpleEn(fnac, h.getFullYear());
-    if (diasHasta(h, c) !== 0) return;
+  if (fnac && diasHasta(h, cumpleEn(fnac, h.getFullYear())) === 0) {
     const edad = h.getFullYear() - +fnac.slice(0, 4);
     box.innerHTML = `<button class="cumple-hoy" id="cumple-hoy">🎂 <b>¡Feliz cumpleaños, ${esc(ctx.nombre)}!</b><span>${edad} años · toca para celebrar otra vez</span></button>`;
     $("cumple-hoy").addEventListener("click", () => felicitar(edad));
@@ -6754,17 +6800,41 @@ async function revisarMiCumple() {
     if (!leeLocal(k)) { guardaLocal(k, "1"); felicitar(edad); }
     return;
   }
-  // No tenemos su fecha: se la pedimos (se puede posponer 30 días)
-  const pospuesto = +leeLocal(`cumple-luego-${ctx.user.id}`) || 0;
+  // Falta algo del perfil (cumpleaños, celular o correo): se lo pedimos
+  await pedirPerfilCompleto(box, data[0]);
+}
+// Pide los datos que faltan para celebrar el cumpleaños y para recuperar la contraseña.
+// «Ahora no» lo esconde 3 días en este teléfono.
+async function pedirPerfilCompleto(box, cp) {
+  const { data: pb, error } = await sb.rpc("mi_perfil_basico");
+  const yo = error ? { fecha: cp.fecha, telefono: null, email: null, sinRpc: true } : (pb?.[0] || {});
+  const falta = { fecha: !yo.fecha, tel: !yo.sinRpc && !/^09\d{8}$/.test(normalizarTelefono(yo.telefono || "")), correo: !yo.sinRpc && !yo.email };
+  if (!falta.fecha && !falta.tel && !falta.correo) return;
+  const pospuesto = +leeLocal(`perfil-luego-${ctx.user.id}`) || 0;
   if (Date.now() < pospuesto) return;
-  box.innerHTML = `<div class="cumple-pide"><b>🎂 ¿Cuándo es tu cumpleaños?</b><span>Para celebrarte ese día. Solo lo ven tu líder de IGHO y el Consejo.</span>
-    <input type="date" id="cp-f" max="${ymd(h)}"><div class="two"><button class="btn-sec" id="cp-luego">Ahora no</button><button class="btn-primary" id="cp-ok" style="margin:10px 0 0">Guardar</button></div>
+  const h = hoy0(), lista = [falta.fecha && "tu cumpleaños", falta.tel && "tu celular", falta.correo && "tu correo"].filter(Boolean);
+  const titulo = falta.fecha && lista.length === 1 ? "🎂 ¿Cuándo es tu cumpleaños?" : "📝 Por favor completa tu perfil";
+  box.innerHTML = `<div class="cumple-pide"><b>${titulo}</b>
+    <span>Nos falta ${lista.length > 1 ? lista.slice(0, -1).join(", ") + " y " + lista[lista.length - 1] : lista[0]}. ${falta.fecha ? "Así te celebramos ese día. " : ""}Si algún día olvidas tu contraseña, con tu celular y tu fecha de nacimiento te enviamos una temporal a tu correo. Solo lo ven tu líder de IGHO y el Consejo.</span>
+    ${falta.fecha ? `<label for="cp-f">Fecha de nacimiento</label><input type="date" id="cp-f" max="${ymd(h)}">` : ""}
+    ${falta.tel ? `<label for="cp-t">Celular</label><input type="tel" inputmode="tel" id="cp-t" placeholder="09…" value="${esc(yo.telefono || "")}">` : ""}
+    ${falta.correo ? `<label for="cp-e">Correo electrónico</label><input type="email" inputmode="email" autocomplete="email" id="cp-e" placeholder="tu@correo.com">` : ""}
+    <div class="two"><button class="btn-sec" id="cp-luego">Ahora no</button><button class="btn-primary" id="cp-ok" style="margin:10px 0 0">Guardar</button></div>
     <div class="ok err" id="cp-msg"></div></div>`;
-  $("cp-luego").addEventListener("click", () => { guardaLocal(`cumple-luego-${ctx.user.id}`, String(Date.now() + 30 * 86400000)); box.innerHTML = ""; pilas.forEach(medirPila); });
+  $("cp-luego").addEventListener("click", () => { guardaLocal(`perfil-luego-${ctx.user.id}`, String(Date.now() + 3 * 86400000)); box.innerHTML = ""; pilas.forEach(medirPila); });
   $("cp-ok").addEventListener("click", async () => {
-    const f = $("cp-f").value; if (!f) return ($("cp-msg").textContent = "Elige la fecha.");
-    const { error } = await sb.rpc("guardar_mi_cumpleanos", { p_fecha: f });
-    if (error) return ($("cp-msg").textContent = error.message);
+    const m = $("cp-msg"), f = $("cp-f")?.value || null, tEsc = $("cp-t")?.value.trim() || "", e = $("cp-e")?.value.trim() || "";
+    const t = tEsc ? normalizarTelefono(tEsc) : null;
+    if (falta.fecha && !f && !t && !e) return (m.textContent = "Llena al menos un dato.");
+    if (t && !/^09\d{8}$/.test(t)) return (m.textContent = "El celular debe tener 10 dígitos (09…).");
+    if (e && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) return (m.textContent = "Revisa tu correo.");
+    if (!f && !t && !e) return (m.textContent = "Llena al menos un dato.");
+    $("cp-ok").disabled = true;
+    const { error } = yo.sinRpc
+      ? await sb.rpc("guardar_mi_cumpleanos", { p_fecha: f })
+      : await sb.rpc("completar_mi_perfil", { p_fecha: f, p_telefono: t, p_email: e || null });
+    $("cp-ok").disabled = false;
+    if (error) return (m.textContent = error.message);
     box.innerHTML = `<div class="cumple-pide ok-c">✓ ¡Gracias! Lo guardamos.</div>`;
     setTimeout(() => { revisarMiCumple(); pilas.forEach(medirPila); }, 1500);
   });
@@ -9192,7 +9262,7 @@ async function revisarCenso(x) {
 // ===================================================================
 // AVISOS: notificaciones al teléfono + campana dentro de la app
 // ===================================================================
-const VERSION_APP = "11-dic · v33";
+const VERSION_APP = "13-dic · v34";
 const FUNCION_AVISOS = "swift-action"; // Edge Function en Supabase (se muestra como «notificar»)
 const av = { lista: [], noLeidas: 0, timer: null };
 const IR_A = [["", "Página principal"], ["domingo", "Este domingo"], ["anfitriones", "Anfitriones"], ["bienvenida", "Bienvenida"], ["igho", "Mi IGHO"], ["kidz", "Kidz"], ["worship", "Arco Worship"], ["formacion", "Formación Cristiana"], ["stand", "Stand de información"]];
