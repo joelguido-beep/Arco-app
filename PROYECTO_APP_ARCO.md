@@ -1,6 +1,6 @@
 # App Iglesia Arco Ríos: project summary (to start a new chat)
 
-Attach this file when you start a new chat. The code lives in GitHub: **`joelguido-beep/Arco-app`** (branch `main`, served by GitHub Pages at https://joelguido-beep.github.io/Arco-app/). The Claude GitHub App is installed, so Claude can clone the repo and push changes directly (no need to attach `index.html`). **Joel's standing instruction: push every finished update straight to `main` on GitHub automatically, without asking first** (index.html, new SQL files and this summary). The Supabase connector is connected (2 Dec 2026): Claude can check the schema and apply new SQL files itself (it tells Joel before running anything that changes the database). Current version: **13-dic v34** (shown under the title of the Avisos page; constant `VERSION_APP` in index.html; update both on each release).
+Attach this file when you start a new chat. The code lives in GitHub: **`joelguido-beep/Arco-app`** (branch `main`, served by GitHub Pages at https://joelguido-beep.github.io/Arco-app/). The Claude GitHub App is installed, so Claude can clone the repo and push changes directly (no need to attach `index.html`). **Joel's standing instruction: push every finished update straight to `main` on GitHub automatically, without asking first** (index.html, new SQL files and this summary). The Supabase connector is connected (2 Dec 2026): Claude can check the schema and apply new SQL files itself (it tells Joel before running anything that changes the database). Current version: **13-dic v35** (shown under the title of the Avisos page; constant `VERSION_APP` in index.html; update both on each release).
 
 ## What it is
 A web app in Spanish for Arco Ríos (Cuenca). It's a single `index.html` file hosted on **GitHub Pages**, and the data lives in **Supabase** (project `lmitwnfvelwbbkjkvmtb`).
@@ -287,3 +287,9 @@ Kidz with QR: camera check-in/check-out (photo confirmation, allergies, parent n
 - Mi perfil: hint under Mis datos that celular + fecha + correo let them recover the password.
 - Login: «¿Olvidaste tu contraseña?» under Ingresar → celular + fecha de nacimiento → «Enviarme una contraseña temporal» (function olvide-clave). The password only goes to the account's email, never on screen; at next login the app asks for a new password. People without an email on their account get no email: they ask their IGHO leader or the admin (Administración → restablecer, as before).
 - On 13 Dec: 26 accounts; 14 without birthday, 16 without a real email (they need to fill it in before the reset can reach them).
+
+## Closed sessions send people to sign in (13 Dec 2026, v35)
+- Problem seen on 13 Dec: an admin reset Andrés Salas's password (Administración → restablecer). That closes all his sessions on the server, but his phone still showed him signed in, so every save failed with «permission denied for table notas_anfitriones». The RLS policies were fine (Anfitriones servers/leader and Consejo can add «¿Qué falta o se necesita?» notes; checked).
+- Fix: the Supabase client uses a fetch wrapper; any 401 from rest/functions/storage while signed in triggers a check with auth.getUser(). If the session is dead (not just offline), the app signs out locally and shows the login with «Tu sesión se cerró (por ejemplo, porque se restableció tu contraseña). Vuelve a ingresar.» Same check at app start (iniciar) and on a SIGNED_OUT event that wasn't a manual «Salir».
+- After an admin reset, the person signs in with the temporary ARCO-… password and chooses a new one.
+
