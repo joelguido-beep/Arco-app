@@ -8738,6 +8738,8 @@ async function llamarCorreo(body) {
 }
 const CAL_TIPOS = [["evento", "Evento"], ["actividad", "Actividad"], ["predica", "Prédica"], ["reunion", "Reunión"], ["otro", "Otro"]];
 const CAL_TIPO = Object.fromEntries(CAL_TIPOS);
+// Lo normal para una prédica: el domingo a las 10:00 en Estancia Rosario (se puede cambiar si hay una excepción)
+const PREDICA_HORA = "10:00", PREDICA_LUGAR = "Estancia Rosario";
 const CAL_CUANDO = [
   ["miercoles2", "Para anunciar: el miércoles antes de los 2 domingos"],
   ["1s", "1 semana antes"], ["2s", "2 semanas antes"],
@@ -8907,7 +8909,19 @@ function pintarEditorEvento() {
     ${ed.id ? `<button class="btn-sec" id="ce-del" style="width:100%;margin-top:8px">Borrar del calendario</button>` : ""}`;
 
   $("ce-cancel").addEventListener("click", () => { cal.ed = null; secCalendario(); });
-  $("ce-tipo").addEventListener("change", (e) => ($("ce-r-l").textContent = e.target.value === "predica" ? "Quién predica" : "Responsable"));
+  $("ce-tipo").addEventListener("change", (e) => {
+    const pred = e.target.value === "predica", h = $("ce-h"), l = $("ce-l");
+    $("ce-r-l").textContent = pred ? "Quién predica" : "Responsable";
+    if (pred) {   // llena la hora y el lugar de siempre si están vacíos; se pueden cambiar
+      if (!h.value) { h.value = PREDICA_HORA; h.dataset.auto = "1"; }
+      if (!l.value.trim()) { l.value = PREDICA_LUGAR; l.dataset.auto = "1"; }
+    } else {      // si deja de ser prédica, quita solo lo que se llenó solo y nadie cambió
+      if (h.dataset.auto && h.value === PREDICA_HORA) h.value = "";
+      if (l.dataset.auto && l.value === PREDICA_LUGAR) l.value = "";
+      delete h.dataset.auto; delete l.dataset.auto;
+    }
+  });
+  ["ce-h", "ce-l"].forEach((k) => $(k).addEventListener("input", () => delete $(k).dataset.auto));
   $("ce-f").addEventListener("change", () => { leerEditor(); pintarEditorEvento(); });
   $("ce-rec").addEventListener("click", () => {
     leerEditor();
@@ -9302,7 +9316,7 @@ async function revisarCenso(x) {
 // ===================================================================
 // AVISOS: notificaciones al teléfono + campana dentro de la app
 // ===================================================================
-const VERSION_APP = "13-dic · v35";
+const VERSION_APP = "17-dic · v36";
 const FUNCION_AVISOS = "swift-action"; // Edge Function en Supabase (se muestra como «notificar»)
 const av = { lista: [], noLeidas: 0, timer: null };
 const IR_A = [["", "Página principal"], ["domingo", "Este domingo"], ["anfitriones", "Anfitriones"], ["bienvenida", "Bienvenida"], ["igho", "Mi IGHO"], ["kidz", "Kidz"], ["worship", "Arco Worship"], ["formacion", "Formación Cristiana"], ["stand", "Stand de información"]];
