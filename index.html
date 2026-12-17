@@ -8336,9 +8336,10 @@ async function csReunion() {
           <label>Nota (opcional)</label><textarea id="fz-n" rows="2">${esc(fz.finanzas_nota || "")}</textarea>
           <button class="btn-sec" id="fz-ok" style="width:100%">Guardar el informe financiero</button><div class="ok" id="fz-msg"></div></div>
         <div class="tb-panel"><h3 style="margin-bottom:4px">Terminar la reunión</h3>
-          <div class="hint">El resumen va a todo el Consejo: fecha, quiénes vinieron, alertas de IGHO, informe financiero, decisiones, tareas y temas conversados con la hora.</div>
+          <div class="hint">El resumen va a todo el Consejo: fecha, quiénes vinieron, ${d.cfg.alertas_igho_en_acta ? "alertas de IGHO, " : ""}informe financiero, decisiones, tareas y temas conversados con la hora.</div>
           <div class="rr-sum"><b>${cuenta.decision} decisión${cuenta.decision === 1 ? "" : "es"} · ${cuenta.tarea} tarea${cuenta.tarea === 1 ? "" : "s"} · ${cuenta.nota} nota${cuenta.nota === 1 ? "" : "s"}</b>${pend.length ? `<br><span class="muted">${pend.length} tema${pend.length === 1 ? "" : "s"} sin tratar pasa${pend.length === 1 ? "" : "n"} a la próxima semana</span>` : ""}</div>
           <label class="chk-l"><input type="checkbox" id="rr-incl" ${reu.informe_en_correo ? "checked" : ""}> Incluir el informe de 3 meses en el correo</label>
+          <label class="chk-l"><input type="checkbox" id="rr-alertas" ${d.cfg.alertas_igho_en_acta ? "checked" : ""}> Incluir las alertas de IGHO y los interesados que no han ido ni fueron agregados <span class="muted">(para todas las reuniones; enciéndelo cuando los IGHO usen la app)</span></label>
           <button class="btn-sec" id="rr-vista" style="width:100%">Vista previa del correo</button>
           <button class="btn-primary reu-fin" id="rr-fin" style="width:100%;margin-top:8px" ${f > hoy ? "disabled" : ""}>${reu.terminada_en ? "Volver a enviar el resumen" : "■ Terminar y enviar resumen"}</button>
           <div class="ok" id="rr-msg"></div></div>
@@ -8604,6 +8605,12 @@ async function csReunion() {
   // ---- Terminar y enviar el resumen ----
   const rmsg = $("rr-msg"), aviso = (x, err) => { rmsg.classList.toggle("err", !!err); rmsg.textContent = x; };
   $("rr-incl").addEventListener("change", async (e) => { try { await asegurarReu({ informe_en_correo: e.target.checked }); } catch (er) { aviso(er.message, true); e.target.checked = !e.target.checked; } });
+  $("rr-alertas").addEventListener("change", async (e) => {
+    const v = e.target.checked;
+    const { error } = await sb.from("consejo_config").update({ alertas_igho_en_acta: v }).eq("id", 1);
+    if (error) { e.target.checked = !v; return aviso(error.message + (/alertas_igho_en_acta/.test(error.message) ? " (falta ejecutar 40_alertas_igho_toggle.sql)" : ""), true); }
+    d.cfg.alertas_igho_en_acta = v; aviso(v ? "✓ Las alertas de IGHO irán en el resumen" : "✓ El resumen ya no lleva las alertas de IGHO");
+  });
   const pendientesAbiertos = () => { recordarTodos(); return [...rt.abiertos].filter((id) => { const a = temaDe(id), b = rt.borr[id]; return a && b && a.estado === "tratado" && ((b.resultado ?? a.resultado ?? "") !== (a.resultado ?? "") || (b.res_tipo || tipoDe(a)) !== tipoDe(a)); }); };
   $("rr-vista").addEventListener("click", async () => {
     aviso("Armando el resumen…");
@@ -9316,7 +9323,7 @@ async function revisarCenso(x) {
 // ===================================================================
 // AVISOS: notificaciones al teléfono + campana dentro de la app
 // ===================================================================
-const VERSION_APP = "17-dic · v36";
+const VERSION_APP = "17-dic · v37";
 const FUNCION_AVISOS = "swift-action"; // Edge Function en Supabase (se muestra como «notificar»)
 const av = { lista: [], noLeidas: 0, timer: null };
 const IR_A = [["", "Página principal"], ["domingo", "Este domingo"], ["anfitriones", "Anfitriones"], ["bienvenida", "Bienvenida"], ["igho", "Mi IGHO"], ["kidz", "Kidz"], ["worship", "Arco Worship"], ["formacion", "Formación Cristiana"], ["stand", "Stand de información"]];

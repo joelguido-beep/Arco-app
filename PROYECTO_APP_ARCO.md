@@ -1,6 +1,6 @@
 # App Iglesia Arco Ríos: project summary (to start a new chat)
 
-Attach this file when you start a new chat. The code lives in GitHub: **`joelguido-beep/Arco-app`** (branch `main`, served by GitHub Pages at https://joelguido-beep.github.io/Arco-app/). The Claude GitHub App is installed, so Claude can clone the repo and push changes directly (no need to attach `index.html`). **Joel's standing instruction: push every finished update straight to `main` on GitHub automatically, without asking first** (index.html, new SQL files and this summary). The Supabase connector is connected (2 Dec 2026): Claude can check the schema and apply new SQL files itself (it tells Joel before running anything that changes the database). Current version: **17-dic v36** (shown under the title of the Avisos page; constant `VERSION_APP` in index.html; update both on each release).
+Attach this file when you start a new chat. The code lives in GitHub: **`joelguido-beep/Arco-app`** (branch `main`, served by GitHub Pages at https://joelguido-beep.github.io/Arco-app/). The Claude GitHub App is installed, so Claude can clone the repo and push changes directly (no need to attach `index.html`). **Joel's standing instruction: push every finished update straight to `main` on GitHub automatically, without asking first** (index.html, new SQL files and this summary). The Supabase connector is connected (2 Dec 2026): Claude can check the schema and apply new SQL files itself (it tells Joel before running anything that changes the database). Current version: **17-dic v37** (shown under the title of the Avisos page; constant `VERSION_APP` in index.html; update both on each release).
 
 ## What it is
 A web app in Spanish for Arco Ríos (Cuenca). It's a single `index.html` file hosted on **GitHub Pages**, and the data lives in **Supabase** (project `lmitwnfvelwbbkjkvmtb`).
@@ -296,3 +296,9 @@ Kidz with QR: camera check-in/check-out (photo confirmation, allergies, parent n
 ## Prédica fills 10:00 at Estancia Rosario (17 Dec 2026, v36)
 - Calendar editor: choosing type «Prédica» fills an empty Hora with 10:00 and an empty Lugar with «Estancia Rosario» (constants PREDICA_HORA / PREDICA_LUGAR). Both stay editable for exceptions; switching away from Prédica clears them only if they were filled automatically and not changed.
 - Data: the 14 prédicas already in cal_eventos (Dec 13 2026 to Mar 28 2027) were set to 10:00 at Estancia Rosario (none had another time or place).
+
+## IGHO alerts switch for the Consejo summary (17 Dec 2026, v37)
+- While the IGHO leaders aren't using the app yet, the summary email sent when a Consejo meeting ends (acta) leaves out «⚠ Alertas de IGHO» (IGHO sin asistencia registrada + Interesados que no han ido ni fueron agregados).
+- Switch: Consejo › Reunión › «Terminar la reunión» panel → checkbox «Incluir las alertas de IGHO y los interesados…». It is one setting for all meetings (consejo_config.alertas_igho_en_acta, default false, file 40_alertas_igho_toggle.sql, applied 17 Dec). Saves as soon as it's ticked; Consejo/admin only (RLS «consejo maneja»).
+- correo.ts (function `correo` v5, redeployed 17 Dec): armarActa reads the flag; when off it skips the consejo_alertas_igho RPC and the whole section.
+

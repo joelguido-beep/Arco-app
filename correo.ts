@@ -18,7 +18,7 @@
 //   { accion: "brief_enviar", fecha }     → envía ya el brief a los invitados
 //   { accion: "acta_vista", fecha }       → arma el acta de esa reunión
 //   { accion: "acta_enviar", fecha }      → marca la reunión terminada y envía el resumen a todo el Consejo
-//                                           (fecha, asistencia, alertas de IGHO, informe financiero con su archivo,
+//                                           (fecha, asistencia, alertas de IGHO si están encendidas, informe financiero con su archivo,
 //                                           decisiones, tareas y temas con hora; opcional: informe de 3 meses)
 //   { accion: "enviar_recordatorio", id } → envía ya un recordatorio
 // =====================================================================
@@ -249,14 +249,17 @@ const rango3 = (f: string) => { const d = dt(f); const fin = new Date(Date.UTC(d
 
 async function armarActa(reu: any) {
   const f = reu.fecha;
-  const [de, tn, tc, no, as, al] = await Promise.all([
+  const [de, tn, tc, no, as, cf] = await Promise.all([
     admin.from("consejo_decisiones").select("*").eq("fecha", f).order("id"),
     admin.from("consejo_tareas").select("*").eq("fecha", f).order("id"),
     admin.from("consejo_tareas").select("*").eq("completado_en", f).order("id"),
     admin.from("consejo_notas").select("*, consejo_tareas(descripcion)").eq("fecha", f).order("creado_en"),
     admin.from("consejo_asistencia").select("nombre, persona_id, creado_en").eq("reunion_fecha", f).order("nombre"),
-    admin.rpc("consejo_alertas_igho"),
+    admin.from("consejo_config").select("alertas_igho_en_acta").eq("id", 1).maybeSingle(),
   ]);
+  // Alertas de IGHO e interesados: solo si están encendidas (consejo_config.alertas_igho_en_acta; apagadas mientras los IGHO no usan la app)
+  const conAlertas = !!(cf.data as any)?.alertas_igho_en_acta;
+  const al = conAlertas ? await admin.rpc("consejo_alertas_igho") : null;
   const { data: bit } = await admin.from("consejo_bitacora").select("*").eq("reunion_fecha", f).order("hora").order("creado_en");
   const log = bit || [];
   // La hora de cada cosa: su línea en la bitácora; si no tiene, cuándo se creó
@@ -273,9 +276,9 @@ async function armarActa(reu: any) {
   const horario = ini ? `${h12(ini.hora)}${fin ? " – " + h12(fin.hora) : ""}` : reu.hora ? h12(reu.hora) : "";
 
   // Alertas de IGHO
-  const A = al.error ? null : al.data as any;
+  const A = !al || al.error ? null : al.data as any;
   const sinAs = A?.sin_asistencia || [], inter = A?.interesados || [];
-  const alertas = !A ? nada("No se pudieron revisar las alertas.")
+  const alertas = !conAlertas ? "" : !A ? nada("No se pudieron revisar las alertas.")
     : !sinAs.length && !inter.length ? `<p style="margin:10px 0 0;color:#1E7B4F">✓ Todos los IGHO registraron asistencia y no hay interesados sin seguimiento.</p>`
     : (sinAs.length ? `<p style="margin:12px 0 6px;font-weight:bold">IGHO sin asistencia registrada (${sinAs.length})</p>` + tabla(["IGHO", "Líder", "Alerta", "Cobertura"],
         sinAs.map((x: any) => [esc(x.igho), esc(x.lider || "—"), `<span style="color:#B42318;font-weight:bold">${x.semanas == null ? "Nunca ha registrado asistencia" : x.semanas >= 2 ? `Sin registrar hace ${x.semanas} semanas` : "No registró la semana pasada"}</span>`, esc(x.cobertura || "—")])) : "")
@@ -329,7 +332,7 @@ async function armarActa(reu: any) {
       ${fila("Asistieron", presentes.length ? `<b>${presentes.length}</b>: ${esc(presentes.map((x) => x.nombre).join(", "))}` : "No se tomó asistencia")}
       ${faltaron.length ? fila("No vinieron", esc(faltaron.join(", "))) : ""}
     </table>
-    ${barra("⚠ ALERTAS DE IGHO", "#B42318")}${alertas}
+    ${conAlertas ? barra("⚠ ALERTAS DE IGHO", "#B42318") + alertas : ""}
     ${barra("INFORME FINANCIERO")}${finanzas}
     ${barra(`DECISIONES (${decisiones.length})`)}${decisiones.length ? tabla(["Hora", "Decisión"], decisiones, ["70px"]) : nada()}
     ${barra(`TAREAS (${tareas.length})`)}${tareas.length ? tabla(["Hora", "Tarea · responsable", "Vence"], tareas, ["70px", "", "80px"]) : nada()}
