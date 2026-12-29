@@ -735,6 +735,7 @@
   .cz-paso { color: var(--ink-2); font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; margin: 22px 0 6px; }
   .cz-fam { background: var(--surface); border-radius: 4px; padding: 14px 16px; margin-bottom: 12px; }
   .cz-fam .kclase-h b { font-size: 16px; }
+  .cz-min { margin: 0 0 12px 34px; }
   .cz-link { background: var(--surface-2); border-radius: 4px; padding: 12px; font-size: 13px; word-break: break-all; margin: 8px 0; }
   .cz-dif { font-size: 13px; color: var(--ink-2); } .cz-dif b { color: var(--warn); font-weight: 600; }
   /* ---------- Mi IGHO por mosaicos ---------- */
@@ -9045,6 +9046,45 @@ async function abrirCensoPublico() {
   pintarCensoPublico();
 }
 
+// Rol en el IGHO y ministerios donde sirve (solo datos: no dan acceso a la app)
+const esChico = (f) => !!f && edadDe(f) < 12;
+function camposServicio(p, pre) {
+  const yo = pre === "cy-", mis = new Map((p.ministerios || []).map((m) => [String(m.id), m]));
+  if (!p._min0) p._min0 = [...mis.keys()];
+  const roles = [["asistente", yo ? "Participo" : "Participa"], ["apoyo", "Apoyo"], ["lider", "Líder"], ...(p.igho_rol === "anfitrion" ? [["anfitrion", "Anfitrión"]] : [])];
+  return `<div id="${pre}srv" class="${esChico(p.fecha_nacimiento) ? "hidden" : ""}">
+    <div id="${pre}irbox" class="${p.igho_id === "ninguno" || (yo && !p.igho_id) ? "hidden" : ""}"><label>${yo ? "¿Qué haces en tu IGHO?" : "¿Qué hace en su IGHO?"}</label>
+      <div class="seg" id="${pre}ir">${roles.map(([v, l]) => `<button type="button" data-v="${v}" class="${p.igho_rol === v ? "on" : ""}">${l}</button>`).join("")}</div></div>
+    <label>${yo ? "¿Sirves en algún ministerio?" : "¿Sirve en algún ministerio?"}</label>
+    <div class="hint">Marca todos los que correspondan y elige el rol.</div>
+    ${(cz.info.ministerios || []).map((m) => { const x = mis.get(String(m.id)); return `<label class="check" style="margin-bottom:8px"><input type="checkbox" data-min="${m.id}" ${x ? "checked" : ""}> ${esc(m.nombre)}</label>
+      <div class="two cz-min ${x ? "" : "hidden"}" data-min-de="${m.id}"><div><select aria-label="Rol en ${esc(m.nombre)}">${opciones([["servidor", "Siervo/a"], ["lider", "Líder"]], x?.rol || "servidor")}</select></div>
+        <div><input maxlength="80" autocomplete="off" aria-label="Qué hace en ${esc(m.nombre)}" placeholder="Función" value="${esc(x?.detalle || "")}"></div></div>`; }).join("")}
+    <label class="check" style="margin-bottom:8px"><input type="checkbox" data-min-no ${p.sin_ministerio ? "checked" : ""}> ${yo ? "No sirvo en un ministerio" : "No sirve en un ministerio"}</label></div>`;
+}
+function hookServicio(pre) {
+  const caja = $(pre + "srv"); if (!caja) return;
+  hookSegSimple(pre + "ir");
+  const no = caja.querySelector("[data-min-no]"), marcas = [...caja.querySelectorAll("[data-min]")];
+  const pinta = () => marcas.forEach((c) => caja.querySelector(`[data-min-de="${c.dataset.min}"]`).classList.toggle("hidden", !c.checked));
+  marcas.forEach((c) => c.addEventListener("change", () => { if (c.checked) no.checked = false; pinta(); }));
+  no.addEventListener("change", () => { if (no.checked) marcas.forEach((c) => (c.checked = false)); pinta(); });
+  $(pre + "fn").addEventListener("change", () => caja.classList.toggle("hidden", esChico($(pre + "fn").value)));
+  $(pre + "ig")?.addEventListener("change", () => $(pre + "irbox").classList.toggle("hidden", ["", "ninguno"].includes($(pre + "ig").value)));
+}
+function leerServicio(pre, p) {
+  const caja = $(pre + "srv"); if (!caja) return;
+  if (caja.classList.contains("hidden")) { p.igho_rol = ""; p.ministerios = []; p.ministerios_quita = []; p.sin_ministerio = false; return; }
+  p.igho_rol = $(pre + "irbox").classList.contains("hidden") ? "" : $(pre + "ir").querySelector("button.on")?.dataset.v || "";
+  p.ministerios = [...caja.querySelectorAll("[data-min]")].filter((c) => c.checked).map((c) => {
+    const d = caja.querySelector(`[data-min-de="${c.dataset.min}"]`);
+    return { id: +c.dataset.min, rol: d.querySelector("select").value, detalle: d.querySelector("input").value.trim() };
+  });
+  const van = new Set(p.ministerios.map((m) => String(m.id)));
+  p.ministerios_quita = (p._min0 || []).filter((id) => !van.has(id));
+  p.sin_ministerio = caja.querySelector("[data-min-no]").checked;
+}
+
 // Campos de una persona (para ti y para cada familiar)
 function camposPersona(p, pre, conIgho) {
   const ighos = [["", "—"], ...cz.info.ighos.map((g) => [g.id, g.nombre]), ["ninguno", "No asisto a un IGHO"]];
@@ -9058,6 +9098,7 @@ function camposPersona(p, pre, conIgho) {
     <label>¿Bautizado/a?</label>
     <div class="seg" id="${pre}b">${[["si", "Sí"], ["no", "No"]].map(([v, l]) => `<button type="button" data-v="${v}" class="${p.bautizado === v ? "on" : ""}">${l}</button>`).join("")}</div>
     ${conIgho ? `<label>Iglesia de hogar (IGHO)</label><select id="${pre}ig">${opciones(ighos, p.igho_id || "")}</select>` : ""}
+    ${camposServicio(p, pre)}
     ${pre === "cy-" ? `<label>Clases de Formación Cristiana que ya tomaste</label>
       ${cz.info.cursos.map((c) => `<label class="check" style="margin-bottom:8px"><input type="checkbox" data-cz-curso="${c.id}" ${(p.cursos || []).includes(String(c.id)) ? "checked" : ""}> ${esc(c.nombre)}</label>`).join("")}` : ""}`;
 }
@@ -9071,6 +9112,7 @@ function leerPersona(pre, base) {
   if ($(pre + "ta")) p.tiempo_en_arco = v("ta");
   if ($(pre + "ig")) p.igho_id = v("ig");
   if (pre === "cy-") p.cursos = [...document.querySelectorAll("[data-cz-curso]")].filter((c) => c.checked).map((c) => c.dataset.czCurso);
+  leerServicio(pre, p);
   return p;
 }
 
@@ -9125,7 +9167,7 @@ function pintarCensoPublico() {
       </div>
       <button class="btn-primary" id="cz-sig">Siguiente: tu familia</button>
       <button class="btn-sec" id="cz-atras" style="width:100%">← No soy yo</button><div class="ok err" id="cz-msg"></div>`;
-    hookSegSimple("cy-b");
+    hookSegSimple("cy-b"); hookServicio("cy-");
     $("cz-atras").addEventListener("click", () => { cz.familia = cz.familia.filter((m) => !m._base); cz.paso = 1; pintarCensoPublico(); });
     $("cz-sig").addEventListener("click", () => {
       const p = leerPersona("cy-", cz.yo);
@@ -9153,7 +9195,7 @@ function pintarCensoPublico() {
     $("cz-atras").addEventListener("click", () => { cz.paso = 2; pintarCensoPublico(); });
     $("cz-enviar").addEventListener("click", async () => {
       $("cz-enviar").disabled = true;
-      const limpia = (p) => { const o = { ...p }; delete o.tel_fin; delete o._nombre; delete o._base; return o; };
+      const limpia = (p) => { const o = { ...p }; delete o.tel_fin; delete o._nombre; delete o._base; delete o._min0; return o; };
       const { error } = await sb.rpc("censo_enviar", { p_codigo: cz.codigo, p_datos: { yo: limpia(cz.yo), direccion: cz.direccion || null, familia: cz.familia.map(limpia), enviado: new Date().toISOString() } });
       $("cz-enviar").disabled = false;
       if (error) return ($("cz-msg").textContent = error.message);
@@ -9204,7 +9246,7 @@ function pintarFamiliar() {
     $("cf-qa").addEventListener("keydown", (e) => { if (e.key === "Enter") buscar(); });
     return;
   }
-  hookSegSimple("cf-b");
+  hookSegSimple("cf-b"); hookServicio("cf-");
   $("cf-ok").addEventListener("click", () => {
     guardarEstado();
     const p = leerPersona("cf-", m); delete p._nuevo; delete p._base;
@@ -9269,16 +9311,18 @@ async function revisarCenso(x) {
   d.familia = d.familia || [];
   const todos = [d.yo, ...d.familia];
   const ids = todos.map((p) => p.persona_id).filter(Boolean);
-  const [pe, ig, cu] = await Promise.all([
-    ids.length ? sb.from("personas").select("id, nombres, apellidos, telefono, fecha_nacimiento, sexo, estado_civil, bautizado, igho_id").in("id", ids) : Promise.resolve({ data: [] }),
-    sb.from("igho").select("id, nombre"), sb.from("cursos").select("id, nombre")]);
-  const actual = new Map((pe.data || []).map((p) => [p.id, p])), ighoN = new Map((ig.data || []).map((g) => [g.id, g.nombre])), cursoN = new Map((cu.data || []).map((c) => [String(c.id), c.nombre]));
+  const [pe, ig, cu, mi] = await Promise.all([
+    ids.length ? sb.from("personas").select("id, nombres, apellidos, telefono, fecha_nacimiento, sexo, estado_civil, bautizado, igho_id, igho_rol").in("id", ids) : Promise.resolve({ data: [] }),
+    sb.from("igho").select("id, nombre"), sb.from("cursos").select("id, nombre"), sb.from("ministerios").select("id, nombre")]);
+  const actual = new Map((pe.data || []).map((p) => [p.id, p])), ighoN = new Map((ig.data || []).map((g) => [g.id, g.nombre])), cursoN = new Map((cu.data || []).map((c) => [String(c.id), c.nombre])), minN = new Map((mi.data || []).map((m) => [String(m.id), m.nombre]));
+  const rolI = (v) => (IG_ROLES.find(([k]) => k === (v || "asistente")) || [, ""])[1];
   const bau = (v) => (v === true || v === "si" ? "Sí" : v === false || v === "no" ? "No" : "");
   const civil = (v) => (CIVIL.find(([k]) => k === v) || [, v || ""])[1];
   const campos = (p) => [
     ["Celular", p.telefono, "telefono"], ["Nacimiento", p.fecha_nacimiento ? fmtCorta.format(fromYmd(p.fecha_nacimiento)) : "", "fecha_nacimiento", (v) => v ? fmtCorta.format(fromYmd(v)) : ""],
     ["Sexo", p.sexo, "sexo"], ["Estado civil", civil(p.estado_civil), "estado_civil", civil], ["Bautizado/a", bau(p.bautizado), "bautizado", bau],
     ["IGHO", p.igho_id === "ninguno" ? "Ninguno" : ighoN.get(p.igho_id) || "", "igho_id", (v) => ighoN.get(v) || ""],
+    ["Rol en el IGHO", p.igho_rol ? rolI(p.igho_rol) : "", "igho_rol", rolI],
   ];
   const tarjeta = (p, i) => {
     const a = p.persona_id ? actual.get(p.persona_id) : null;
@@ -9288,6 +9332,8 @@ async function revisarCenso(x) {
       ${cambios.map((c) => `<div class="cz-dif">${c.l}: ${c.igual ? esc(c.nuevo) + " (igual)" : a && c.viejo ? `${esc(c.viejo)} → <b>${esc(c.nuevo)}</b>` : `<b>${esc(c.nuevo)}</b>`}</div>`).join("")}
       ${i === 0 && p.tiempo_en_arco ? `<div class="cz-dif">Tiempo en Arco: <b>${esc((TIEMPO.find(([k]) => k === p.tiempo_en_arco) || [, ""])[1])}</b></div>` : ""}
       ${(p.cursos || []).length ? `<div class="cz-dif">Cursos: <b>${(p.cursos || []).map((c) => esc(cursoN.get(String(c)) || c)).join(", ")}</b></div>` : ""}
+      ${(p.ministerios || []).length ? `<div class="cz-dif">Sirve en: <b>${p.ministerios.map((m) => `${esc(minN.get(String(m.id)) || m.id)} (${m.rol === "lider" ? "líder" : "siervo/a"}${m.detalle ? " · " + esc(m.detalle) : ""})`).join(", ")}</b></div>` : p.sin_ministerio ? `<div class="cz-dif">No sirve en un ministerio</div>` : ""}
+      ${(p.ministerios_quita || []).length ? `<div class="cz-dif">Ya no sirve en: <b>${p.ministerios_quita.map((id) => esc(minN.get(String(id)) || id)).join(", ")}</b></div>` : ""}
       ${!a ? `<div class="hint" style="margin-top:8px">¿Ya está en la base con otro nombre? Únela:</div>
         <input data-une="${i}" placeholder="Buscar en la base" autocomplete="off"><div id="cz-une-${i}"></div>` : `<button class="link" data-sepa="${i}" style="margin-top:6px">No es la misma persona (crear nueva)</button>`}</div>`;
   };
@@ -9323,7 +9369,7 @@ async function revisarCenso(x) {
 // ===================================================================
 // AVISOS: notificaciones al teléfono + campana dentro de la app
 // ===================================================================
-const VERSION_APP = "17-dic · v37";
+const VERSION_APP = "29-dic · v38";
 const FUNCION_AVISOS = "swift-action"; // Edge Function en Supabase (se muestra como «notificar»)
 const av = { lista: [], noLeidas: 0, timer: null };
 const IR_A = [["", "Página principal"], ["domingo", "Este domingo"], ["anfitriones", "Anfitriones"], ["bienvenida", "Bienvenida"], ["igho", "Mi IGHO"], ["kidz", "Kidz"], ["worship", "Arco Worship"], ["formacion", "Formación Cristiana"], ["stand", "Stand de información"]];

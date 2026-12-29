@@ -302,3 +302,7 @@ Kidz with QR: camera check-in/check-out (photo confirmation, allergies, parent n
 - Switch: Consejo › Reunión › «Terminar la reunión» panel → checkbox «Incluir las alertas de IGHO y los interesados…». It is one setting for all meetings (consejo_config.alertas_igho_en_acta, default false, file 40_alertas_igho_toggle.sql, applied 17 Dec). Saves as soon as it's ticked; Consejo/admin only (RLS «consejo maneja»).
 - correo.ts (function `correo` v5, redeployed 17 Dec): armarActa reads the flag; when off it skips the consejo_alertas_igho RPC and the whole section.
 
+## Censo: IGHO role and ministries (29 Dec 2026, v38)
+- Census by link now asks, for you and for each family member aged 12 or older (or with no birth date): role in the IGHO (Participa / Apoyo / Líder) and every ministry where they serve, each with a role (Siervo/a or Líder) and an optional «Función» text.
+- File `41_censo_ministerios.sql` (NOT applied yet; run it before publishing v38): persona_ministerios.rol / detalle; censo_info also returns ministerios; censo_datos_persona prefills both; censo_guardar_persona saves them on «Aplicar» and removes ministries the person had and unticked (`ministerios_quita`). censo_datos() also counts census-confirmed ministries (rol not null).
+- These are only records. They never give app access: that stays in usuarios_roles, assigned by the admin.
