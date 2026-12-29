@@ -9070,7 +9070,7 @@ function hookServicio(pre) {
   marcas.forEach((c) => c.addEventListener("change", () => { if (c.checked) no.checked = false; pinta(); }));
   no.addEventListener("change", () => { if (no.checked) marcas.forEach((c) => (c.checked = false)); pinta(); });
   $(pre + "fn").addEventListener("change", () => caja.classList.toggle("hidden", esChico($(pre + "fn").value)));
-  $(pre + "ig")?.addEventListener("change", () => $(pre + "irbox").classList.toggle("hidden", ["", "ninguno"].includes($(pre + "ig").value)));
+  $(pre + "ig")?.addEventListener("change", () => $(pre + "irbox").classList.toggle("hidden", $(pre + "ig").value === "ninguno" || (pre === "cy-" && !$(pre + "ig").value)));
 }
 function leerServicio(pre, p) {
   const caja = $(pre + "srv"); if (!caja) return;
@@ -9087,7 +9087,7 @@ function leerServicio(pre, p) {
 
 // Campos de una persona (para ti y para cada familiar)
 function camposPersona(p, pre, conIgho) {
-  const ighos = [["", "—"], ...cz.info.ighos.map((g) => [g.id, g.nombre]), ["ninguno", "No asisto a un IGHO"]];
+  const ighos = [["", pre === "cf-" && p.vive_conmigo ? "El mismo IGHO que yo" : "—"], ["ninguno", pre === "cy-" ? "Ninguno · no asisto a un IGHO" : "Ninguno · no asiste a un IGHO"], ...cz.info.ighos.map((g) => [g.id, g.nombre])];
   return `<div class="two"><div><label>Nombres</label><input id="${pre}n" value="${esc(p.nombres || "")}" autocomplete="off"></div>
       <div><label>Apellidos</label><input id="${pre}a" value="${esc(p.apellidos || "")}" autocomplete="off"></div></div>
     <label>Celular</label><input id="${pre}t" type="tel" inputmode="tel" placeholder="${p.tel_fin ? `Termina en …${esc(p.tel_fin)} · escríbelo si cambió` : "09…"}" value="${esc(p.telefono || "")}">
@@ -9222,7 +9222,7 @@ function pintarFamiliar() {
       <label>¿Qué es tuyo/a?</label><select id="cf-rel">${opciones(RELACION, m.relacion)}</select>
       <label class="check" style="margin:12px 0"><input type="checkbox" id="cf-vive" ${m.vive_conmigo ? "checked" : ""}> Vive conmigo</label>
       ${ya ? `${m.persona_id ? `<div class="hint">Ya está en la lista de la iglesia. Revisa sus datos y corrige lo que esté mal o falte.</div>` : ""}
-          ${camposPersona(m, "cf-", !m.vive_conmigo)}`
+          ${camposPersona(m, "cf-", true)}`
         : `<div class="hint">Primero búscalo/a en la lista de la iglesia.</div>
           <div class="two"><div><label>Nombre</label><input id="cf-qn"></div><div><label>Apellido</label><input id="cf-qa"></div></div>
           <button class="btn-sec" id="cf-buscar" style="width:100%">Buscar</button><div id="cf-res" style="margin-top:10px"></div>`}
