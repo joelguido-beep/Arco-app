@@ -736,6 +736,7 @@
   .cz-fam { background: var(--surface); border-radius: 4px; padding: 14px 16px; margin-bottom: 12px; }
   .cz-fam .kclase-h b { font-size: 16px; }
   .cz-min { margin: 0 0 12px 34px; }
+  .avc .bar { min-width: 0; } .avc .bar-track { background: var(--bg); border-radius: 4px; overflow: hidden; } .avc h4 { margin: 0; } .avc .st { flex: none; }
   .cz-link { background: var(--surface-2); border-radius: 4px; padding: 12px; font-size: 13px; word-break: break-all; margin: 8px 0; }
   .cz-dif { font-size: 13px; color: var(--ink-2); } .cz-dif b { color: var(--warn); font-weight: 600; }
   /* ---------- Mi IGHO por mosaicos ---------- */
@@ -1077,7 +1078,7 @@
   <section id="v-difusion" class="hidden"><div class="top"><button class="back" data-go="home" aria-label="Volver"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button></div>
     <div class="page-title">Mensajes por WhatsApp</div><div class="hello-sub">Un mismo mensaje para una lista de personas</div><div id="df-body"></div></section>
   <section id="v-reportes" class="hidden"><div class="top"><button class="back" data-go="home" aria-label="Volver"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button></div>
-    <div class="page-title">Censo</div><div class="hello-sub">Busca por categorías, diagramas de cobertura y fichas</div><div id="cr-body"></div></section>
+    <div class="page-title">Censo</div><div class="hello-sub">Avance por IGHO y personas de la iglesia</div><div id="cr-body"></div></section>
   <section id="v-stand" class="hidden"><div class="top"><button class="back" data-go="home" aria-label="Volver"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button></div>
     <div class="page-title"><img class="title-logo ico c-green" data-logo="stand" alt="">Stand de información</div><div class="hello-sub">Anuncios de la semana e inscripciones</div><div id="st-body"></div></section>
 
@@ -1283,11 +1284,10 @@ const ETIQUETA_HOME = { worship: "Arco<br>Worship", domingo: "Este<br>domingo", 
   consejo: "Reunión del<br>Consejo", tablero: "Tablero del<br>Consejo", difusion: "Mensajes por<br>WhatsApp", reportes: "Censo", avisos: "Avisos y<br>notificaciones" };
 const DATOS_HOME = {
   async reportes() {
-    const ps = (await cargarCensoDatos()).personas;
-    return { num: ps.length, sub: "personas en la base", detail: lista([
-      { a: "No bautizados", b: ps.filter((p) => p.bautizado === false).length },
-      { a: "Sin IGHO", b: ps.filter((p) => !p.igho_id).length },
-      { a: "Sin ninguna clase", b: ps.filter((p) => !p.cursos.size).length }]) };
+    const d = await cargarAvance(), t = avTotal(d.grupos), ig_ = d.grupos.filter((g) => g.id && g.total);
+    return { num: avPct(t) + "%", sub: `${t.listos} de ${t.total} personas en el censo ${d.anio}`, detail: lista([
+      { a: "IGHO sin ninguna respuesta", b: ig_.filter((g) => !g.listos).length },
+      { a: "IGHO completos", b: ig_.filter((g) => g.listos === g.total).length }]) };
   },
   async secretaria() {
     const [a, b] = semanaDe(new Date());
@@ -1442,8 +1442,8 @@ const SECCIONES = [
     ve: (r) => r.esAncianoOAdmin },
   { id: "tablero", titulo: "Tablero del Consejo", desc: "Para la computadora: gráficos, filtros, multiplicar IGHO e imprimir.", color: "c-orange", tag: "Computadora",
     ve: (r) => r.esAncianoOAdmin },
-  { id: "reportes", titulo: "Censo", desc: "Busca personas por categoría, diagramas de cobertura y editar fichas.", color: "c-lilac", tag: "Censo",
-    ve: (r) => r.roles.has("admin") },
+  { id: "reportes", titulo: "Censo", desc: "Cuántas personas de cada IGHO ya llenaron el censo.", color: "c-lilac", tag: "Censo",
+    ve: (r) => r.esAncianoOAdmin },
   { id: "avisos", titulo: "Avisos", desc: "Envía una notificación a toda la iglesia o a un grupo.", color: "c-sky", tag: "Avisos",
     ve: (r) => r.esAncianoOAdmin },
   { id: "admin", titulo: "Administración", desc: "Dar acceso a la app, asignar roles, familias y el censo.", color: "c-white", tag: "Admin",
@@ -1520,7 +1520,7 @@ function abrir(id) {
   if (id === "stand") { show("stand"); return abrirStand(); }
   if (id === "secretaria") { show("secretaria"); return abrirSecretaria(); }
   if (id === "difusion") { df.volver = null; return abrirDifusion(null); }
-  if (id === "reportes") { if (!ctx.roles.has("admin")) return show("home"); show("reportes"); return abrirCensoRep(); }
+  if (id === "reportes") { if (!ctx.esAncianoOAdmin) return show("home"); show("reportes"); return abrirCensoRep("avance"); }
   if (id === "avisos") { show("avisos"); return abrirAvisos(); }
   if (id === "finanzas") { if (!(ctx.esAncianoOAdmin || ctx.roles.has("finanzas"))) return show("home"); show("finanzas"); return abrirFinanzas($("fz-body")); }
   const s = SECCIONES.find((x) => x.id === id);
@@ -4809,12 +4809,60 @@ function crDescribir() {
 async function abrirCensoRep(tab) {
   if (tab) cr.tab = tab;
   if (!Object.keys(cr.f).length) cr.f = { ...CR_FILTROS_VACIOS };
+  // Los miembros del Consejo ven solo el avance; buscar y editar personas es del administrador
+  if (!ctx.roles.has("admin")) cr.tab = "avance";
   const body = $("cr-body");
-  body.innerHTML = `<div class="tabs" id="cr-tabs">${[["buscar", "Buscar"], ["sankey", "Diagramas"], ["personas", "Personas"]].map(([k, t]) => `<button data-crt="${k}" class="${k === cr.tab ? "on" : ""}">${t}</button>`).join("")}</div><div id="cr-main"><div class="loading">Cargando…</div></div>`;
+  if (cr.tab === "avance") return crAvance();
+  body.innerHTML = `<div class="tabs scroll" id="cr-tabs">${[["avance", "Avance"], ["buscar", "Buscar"], ["sankey", "Diagramas"], ["personas", "Personas"]].map(([k, t]) => `<button data-crt="${k}" class="${k === cr.tab ? "on" : ""}">${t}</button>`).join("")}</div><div id="cr-main"><div class="loading">Cargando…</div></div>`;
   body.querySelectorAll("[data-crt]").forEach((b) => b.addEventListener("click", () => abrirCensoRep(b.dataset.crt)));
   try { await cargarCensoDatos(); }
   catch (e) { $("cr-main").innerHTML = `<div class="soon">${esc(e.message)}</div>`; return; }
   ({ buscar: crBuscar, sankey: crSankey, personas: crPersonas })[cr.tab]();
+}
+
+// ---------- Pestaña Avance: cuántos de cada IGHO ya están en el censo (42_censo_avance.sql) ----------
+const avc = { quien: "", abiertos: new Set() };
+async function cargarAvance() {
+  const { data, error } = await sb.rpc("censo_avance");
+  if (error) throw new Error(error.message);
+  if (!data) throw new Error("Todavía no hay un censo por enlace.");
+  return data;
+}
+const avTotal = (gs) => gs.reduce((t, g) => ({ total: t.total + g.total, listos: t.listos + g.listos }), { total: 0, listos: 0 });
+const avPct = (g) => (g.total ? (g.listos === g.total ? 100 : Math.min(99, Math.round((g.listos / g.total) * 100))) : 0);
+async function crAvance() {
+  const body = $("cr-body"), admin = ctx.roles.has("admin");
+  body.innerHTML = `${admin ? `<div class="tabs scroll" id="cr-tabs">${[["avance", "Avance"], ["buscar", "Buscar"], ["sankey", "Diagramas"], ["personas", "Personas"]].map(([k, t]) => `<button data-crt="${k}" class="${k === "avance" ? "on" : ""}">${t}</button>`).join("")}</div>` : ""}<div id="cr-main"><div class="loading">Cargando…</div></div>`;
+  body.querySelectorAll("[data-crt]").forEach((b) => b.addEventListener("click", () => abrirCensoRep(b.dataset.crt)));
+  const m = $("cr-main");
+  let d;
+  try { d = await cargarAvance(); } catch (e) { if ($("cr-main") === m) m.innerHTML = `<div class="soon">${esc(e.message)}</div>`; return; }
+  if ($("cr-main") !== m) return;
+  const coberturas = [...new Set(d.grupos.flatMap((g) => g.cobertura))].sort((a, b) => a.localeCompare(b));
+  const pinta = () => {
+    const q = avc.quien, gs = d.grupos.filter((g) => (g.total || g.nuevos) && (!q || (q === "_mios" ? g.mio : q === "_sin" ? g.id && !g.cobertura.length : g.cobertura.includes(q))))
+      .sort((a, b) => !a.id - !b.id || avPct(a) - avPct(b) || b.total - a.total);
+    const t = avTotal(gs), cero = gs.filter((g) => g.id && g.total && !g.listos).length;
+    m.innerHTML = `<label>Cobertura del Consejo</label><select id="avc-q">${opciones([["", "Todos los IGHO"], ...(d.grupos.some((g) => g.mio) ? [["_mios", "Los que yo cubro"]] : []), ...coberturas.map((c) => [c, c]), ...(d.grupos.some((g) => g.id && !g.cobertura.length) ? [["_sin", "Sin cobertura"]] : [])], q)}</select>
+      <div class="total-card" style="margin:4px 0 14px"><div class="l">Censo ${d.anio}${d.abierta ? "" : " · cerrado"}</div><div class="n">${avPct(t)}%</div>
+        <div class="det" style="color:inherit">${t.listos} de ${t.total} personas ya están en el censo.${cero ? ` ${cero} IGHO sin ninguna respuesta.` : ""}</div></div>
+      <button class="btn-sec" id="avc-copiar" style="width:100%">Copiar resumen para enviar</button>
+      ${gs.map((g) => { const k = g.id || "sin", ab = avc.abiertos.has(k), p = avPct(g); return `<div class="panel avc"><div class="kclase-h"><h4>${g.id ? "IGHO " : ""}${esc(g.nombre)}</h4><span class="st ${p === 100 ? "yes" : !g.listos ? "no" : ""}">${p === 100 ? "Completo" : !g.listos ? "Nadie todavía" : p + "%"}</span></div>
+          <div class="muted">${g.id ? `Líder: ${esc(g.lider || "sin líder")} · Cobertura: ${esc(g.cobertura.join(" y ") || "sin cobertura")}` : "Personas de la base que no están en un IGHO"}</div>
+          <div class="bar-track" style="margin:12px 0 8px"><div class="bar" style="width:${p}%"></div></div>
+          <div><b>${g.listos} de ${g.total}</b> personas${g.nuevos ? ` · ${g.nuevos} nueva${g.nuevos > 1 ? "s" : ""} por revisar` : ""}</div>
+          ${g.faltan.length ? `<button class="link" data-avc="${k}" aria-expanded="${ab}" style="margin-top:8px">${ab ? "Ocultar" : `Ver quién falta (${g.faltan.length})`}</button>
+            ${ab ? g.faltan.map((x) => { const w = waLink(x.telefono); return `<div class="li"><div>${esc(x.nombre)}</div>${w ? `<a class="btn-sec mini wa-mini" href="${w}" target="_blank" rel="noopener">WhatsApp</a>` : '<span class="st">Sin celular</span>'}</div>`; }).join("") : ""}` : ""}</div>`; }).join("") || '<div class="soon">No hay IGHO en esta cobertura.</div>'}
+      <div class="hint">Cuenta a cada persona que respondió o que su familia agregó, aunque falte aplicar la respuesta. No cuenta las descartadas.</div>`;
+    $("avc-q").addEventListener("change", (e) => { avc.quien = e.target.value; pinta(); });
+    m.querySelectorAll("[data-avc]").forEach((b) => b.addEventListener("click", () => { const k = b.dataset.avc; avc.abiertos.has(k) ? avc.abiertos.delete(k) : avc.abiertos.add(k); pinta(); }));
+    $("avc-copiar").addEventListener("click", async () => {
+      const txt = `Censo ${d.anio} · Arco Ríos\n${t.listos} de ${t.total} personas (${avPct(t)}%)\n\n` + gs.filter((g) => g.id).map((g) => `${g.listos === g.total && g.total ? "✅" : g.listos ? "🟡" : "🔴"} IGHO ${g.nombre}: ${g.listos} de ${g.total}`).join("\n");
+      try { await navigator.clipboard.writeText(txt); $("avc-copiar").textContent = "✓ Copiado"; } catch { prompt("Copia el resumen:", txt); }
+    });
+  };
+  if (avc.quien && avc.quien[0] !== "_" && !coberturas.includes(avc.quien)) avc.quien = "";
+  pinta();
 }
 
 function crFila(p, extra = "") {
