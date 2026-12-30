@@ -4836,14 +4836,23 @@ async function crAvance() {
   body.querySelectorAll("[data-crt]").forEach((b) => b.addEventListener("click", () => abrirCensoRep(b.dataset.crt)));
   const m = $("cr-main");
   let d;
-  try { d = await cargarAvance(); } catch (e) { if ($("cr-main") === m) m.innerHTML = `<div class="soon">${esc(e.message)}</div>`; return; }
+  let enlace = "";
+  try {
+    const [av_, c] = await Promise.all([cargarAvance(), sb.from("censo_campanas").select("codigo, abierta").order("id", { ascending: false }).limit(1).maybeSingle()]);
+    d = av_; if (c.data?.abierta) enlace = enlaceCenso(c.data.codigo);
+  } catch (e) { if ($("cr-main") === m) m.innerHTML = `<div class="soon">${esc(e.message)}</div>`; return; }
   if ($("cr-main") !== m) return;
   const coberturas = [...new Set(d.grupos.flatMap((g) => g.cobertura))].sort((a, b) => a.localeCompare(b));
   const pinta = () => {
     const q = avc.quien, gs = d.grupos.filter((g) => (g.total || g.nuevos) && (!q || (q === "_mios" ? g.mio : q === "_sin" ? g.id && !g.cobertura.length : g.cobertura.includes(q))))
       .sort((a, b) => !a.id - !b.id || avPct(a) - avPct(b) || b.total - a.total);
     const t = avTotal(gs), cero = gs.filter((g) => g.id && g.total && !g.listos).length;
-    m.innerHTML = `<label>Cobertura del Consejo</label><select id="avc-q">${opciones([["", "Todos los IGHO"], ...(d.grupos.some((g) => g.mio) ? [["_mios", "Los que yo cubro"]] : []), ...coberturas.map((c) => [c, c]), ...(d.grupos.some((g) => g.id && !g.cobertura.length) ? [["_sin", "Sin cobertura"]] : [])], q)}</select>
+    const msj = `Hola 👋 Estamos actualizando el censo ${d.anio} de Arco Ríos. Toma unos minutos: búscate, revisa tus datos y agrega a tu familia.\n${enlace}`;
+    m.innerHTML = `${enlace ? `<div class="panel"><h4>Enlace del censo</h4><div class="hint">Compártelo con los líderes de IGHO y la iglesia. No necesitan cuenta.</div>
+        <div class="cz-link">${esc(enlace)}</div>
+        <div class="two"><button class="btn-sec" id="avc-enlace">Copiar enlace</button><a class="btn-sec wa-sec" style="text-align:center;text-decoration:none" href="https://wa.me/?text=${encodeURIComponent(msj)}" target="_blank" rel="noopener">Enviar por WhatsApp</a></div></div>`
+      : `<div class="soon">El censo está cerrado: el enlace no acepta respuestas.</div>`}
+      <label>Cobertura del Consejo</label><select id="avc-q">${opciones([["", "Todos los IGHO"], ...(d.grupos.some((g) => g.mio) ? [["_mios", "Los que yo cubro"]] : []), ...coberturas.map((c) => [c, c]), ...(d.grupos.some((g) => g.id && !g.cobertura.length) ? [["_sin", "Sin cobertura"]] : [])], q)}</select>
       <div class="total-card" style="margin:4px 0 14px"><div class="l">Censo ${d.anio}${d.abierta ? "" : " · cerrado"}</div><div class="n">${avPct(t)}%</div>
         <div class="det" style="color:inherit">${t.listos} de ${t.total} personas ya están en el censo.${cero ? ` ${cero} IGHO sin ninguna respuesta.` : ""}</div></div>
       <button class="btn-sec" id="avc-copiar" style="width:100%">Copiar resumen para enviar</button>
@@ -4856,6 +4865,7 @@ async function crAvance() {
       <div class="hint">Cuenta a cada persona que respondió o que su familia agregó, aunque falte aplicar la respuesta. No cuenta las descartadas.</div>`;
     $("avc-q").addEventListener("change", (e) => { avc.quien = e.target.value; pinta(); });
     m.querySelectorAll("[data-avc]").forEach((b) => b.addEventListener("click", () => { const k = b.dataset.avc; avc.abiertos.has(k) ? avc.abiertos.delete(k) : avc.abiertos.add(k); pinta(); }));
+    $("avc-enlace")?.addEventListener("click", async () => { try { await navigator.clipboard.writeText(enlace); $("avc-enlace").textContent = "✓ Copiado"; } catch { prompt("Copia el enlace:", enlace); } });
     $("avc-copiar").addEventListener("click", async () => {
       const txt = `Censo ${d.anio} · Arco Ríos\n${t.listos} de ${t.total} personas (${avPct(t)}%)\n\n` + gs.filter((g) => g.id).map((g) => `${g.listos === g.total && g.total ? "✅" : g.listos ? "🟡" : "🔴"} IGHO ${g.nombre}: ${g.listos} de ${g.total}`).join("\n");
       try { await navigator.clipboard.writeText(txt); $("avc-copiar").textContent = "✓ Copiado"; } catch { prompt("Copia el resumen:", txt); }
@@ -9346,7 +9356,7 @@ async function adCenso(verId) {
   body.innerHTML = `<div class="panel"><h4>Censo ${camp?.anio || ""} por enlace</h4>
       ${camp ? `<div class="cz-link">${esc(url)}</div>
         <div class="two"><button class="btn-sec" id="cz-copiar">Copiar enlace</button><button class="btn-sec" id="cz-abrir">${camp.abierta ? "Cerrar el censo" : "Abrir el censo"}</button></div>
-        <div class="hint">${camp.abierta ? "Abierto: cualquiera con el enlace puede responder." : "Cerrado: el enlace no acepta respuestas."} Los líderes de IGHO lo comparten desde Mi IGHO → Censo.</div>` : ""}</div>
+        <div class="hint">${camp.abierta ? "Abierto: cualquiera con el enlace puede responder." : "Cerrado: el enlace no acepta respuestas."} También está en la página Censo.</div>` : ""}</div>
     <div class="panel"><h4>Por revisar (${pend.length})</h4><div class="hint">Nada cambia en la base hasta que tocas «Aplicar».</div>${pend.map(fila).join("") || '<div class="muted">No hay respuestas nuevas.</div>'}</div>
     ${hechas.length ? `<div class="panel"><h4>Revisadas (${hechas.length})</h4>${hechas.slice(0, 30).map(fila).join("")}</div>` : ""}`;
   $("cz-copiar")?.addEventListener("click", async () => { try { await navigator.clipboard.writeText(url); $("cz-copiar").textContent = "✓ Copiado"; } catch { prompt("Copia el enlace:", url); } });
@@ -9417,7 +9427,7 @@ async function revisarCenso(x) {
 // ===================================================================
 // AVISOS: notificaciones al teléfono + campana dentro de la app
 // ===================================================================
-const VERSION_APP = "29-dic · v38";
+const VERSION_APP = "29-dic · v39";
 const FUNCION_AVISOS = "swift-action"; // Edge Function en Supabase (se muestra como «notificar»)
 const av = { lista: [], noLeidas: 0, timer: null };
 const IR_A = [["", "Página principal"], ["domingo", "Este domingo"], ["anfitriones", "Anfitriones"], ["bienvenida", "Bienvenida"], ["igho", "Mi IGHO"], ["kidz", "Kidz"], ["worship", "Arco Worship"], ["formacion", "Formación Cristiana"], ["stand", "Stand de información"]];
