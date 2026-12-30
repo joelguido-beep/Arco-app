@@ -3754,7 +3754,7 @@ const ig = { lista: [], sel: null, tab: "inicio", miembros: [], fecha: ymd(new D
 const IG_ROLES = [["lider", "Líder"], ["apoyo", "Apoyo"], ["anfitrion", "Anfitrión"], ["asistente", "Asistente"]];
 const IG_ROL_N = Object.fromEntries(IG_ROLES);
 const igActual = () => ig.lista.find((g) => g.id === ig.sel);
-const rolIgho = (p) => p.igho_rol || (igActual()?.lider_persona_id === p.id ? "lider" : "asistente");
+const rolIgho = (p) => (p.igho_rol !== "cobertura" && p.igho_rol) || (igActual()?.lider_persona_id === p.id ? "lider" : "asistente");
 const ordenRol = (p) => IG_ROLES.findIndex(([v]) => v === rolIgho(p));
 async function abrirIgho() {
   let { data, error } = await sb.from("igho").select("id, nombre, supervisor_nombre, lider_persona_id, direccion, horario, mapas, categorias").eq("activo", true).order("nombre");
@@ -4720,7 +4720,7 @@ async function cargarCensoDatos(forzar) {
     const g = p.igho_id ? igho.get(p.igho_id) : null;
     const minCods = [...new Set((p.ministerios || []).map((x) => x.m))].filter((m) => m !== "apoyo_igho");
     const edad = p.fecha_nacimiento ? edadDe(p.fecha_nacimiento) : p.anio ? anio - p.anio : null;
-    return { ...p, nombre: `${p.nombres} ${p.apellidos || ""}`.trim(), g, ighoNombre: g?.nombre || "Sin IGHO",
+    return { ...p, nombre: `${p.nombres} ${p.apellidos || ""}`.trim(), g, ighoNombre: g?.nombre || (p.igho_rol === "cobertura" ? "Cobertura" : "Sin IGHO"),
       ancianos: g ? ancIgho.get(g.id) || [] : [], minCods, minNombres: minCods.map((m) => mins.get(m)?.nombre || m),
       cursos: new Set(p.cursos || []), edad };
   });
@@ -4742,7 +4742,7 @@ function crDims() {
     ["civil", "Estado civil", (u) => (CIVIL.find(([v]) => v === u.p.estado_civil)?.[1]) || "Sin estado civil"],
     ["edad", "Edad", (u) => grupoEdad(u.p.edad), CR_EDADES],
     ["tiempo", "Tiempo en Arco", (u) => CR_TIEMPO[u.p.tiempo] || "Sin dato de tiempo", [...Object.values(CR_TIEMPO), "Sin dato de tiempo"]],
-    ["rol", "Rol en el IGHO", (u) => !u.p.igho_id ? "Sin IGHO" : (IG_ROLES.find(([v]) => v === (u.p.igho_rol || "asistente"))?.[1] || "Asistente"), [...IG_ROLES.map(([, t]) => t), "Sin IGHO"]],
+    ["rol", "Rol en el IGHO", (u) => !u.p.igho_id ? u.p.ighoNombre : (IG_ROLES.find(([v]) => v === (u.p.igho_rol || "asistente"))?.[1] || "Asistente"), [...IG_ROLES.map(([, t]) => t), "Cobertura", "Sin IGHO"]],
     ["clases", "Clases tomadas", (u) => { const n = u.p.cursos.size; return n === 0 ? "Ninguna clase" : n === 1 ? "1 clase" : n === 2 ? "2 clases" : "3 clases o más"; }, ["Ninguna clase", "1 clase", "2 clases", "3 clases o más"]],
     ["domingo", "Iglesia el domingo", (u) => CR_DOMINGO[u.p.iglesia_domingo] || "Sin dato de iglesia"],
     ["cuenta", "Acceso a la app", (u) => u.p.tiene_cuenta ? "Con acceso a la app" : "Sin acceso a la app", ["Con acceso a la app", "Sin acceso a la app"]],
@@ -4760,7 +4760,7 @@ function crUnidades(personas, conMin) {
       const mm = d.mins.get(m);
       us.push({ p, tipo: "min", area: mm?.nombre || m, lider: (mm?.lideres || []).join(" y ") || "Ministerio sin líder", anciano: (d.ancMin.get(m) || []).join(" y ") || "Sin cobertura" });
     }
-    if (!us.length) us.push({ p, tipo: "none", area: "Sin IGHO", lider: "Sin líder", anciano: "Sin cobertura" });
+    if (!us.length) us.push({ p, tipo: "none", area: p.ighoNombre, lider: "Sin líder", anciano: "Sin cobertura" });
     out.push(...us);
   }
   return out;
@@ -4771,7 +4771,7 @@ const CR_FILTROS_VACIOS = { bautizado: "", igho: "", anciano: "", rol: "", sexo:
 function crPasa(p, f = cr.f, q = cr.q) {
   if (q) { const t = unaccent(q); if (!unaccent(`${p.nombre} ${p.telefono || ""}`).includes(t)) return false; }
   if (f.bautizado && (f.bautizado === "si" ? p.bautizado !== true : f.bautizado === "no" ? p.bautizado !== false : p.bautizado != null)) return false;
-  if (f.igho && (f.igho === "_none" ? !!p.igho_id : p.igho_id !== f.igho)) return false;
+  if (f.igho && (f.igho === "_none" ? !!p.igho_id || p.igho_rol === "cobertura" : f.igho === "_cob" ? !!p.igho_id || p.igho_rol !== "cobertura" : p.igho_id !== f.igho)) return false;
   if (f.anciano && (f.anciano === "_none" ? p.ancianos.length > 0 : !p.ancianos.includes(f.anciano) && !p.minCods.some((m) => (cr.d.ancMin.get(m) || []).includes(f.anciano)))) return false;
   if (f.rol && (!p.igho_id || (p.igho_rol || "asistente") !== f.rol)) return false;
   if (f.sexo && (f.sexo === "_none" ? !!p.sexo : p.sexo !== f.sexo)) return false;
@@ -4856,8 +4856,8 @@ async function crAvance() {
       <div class="total-card" style="margin:4px 0 14px"><div class="l">Censo ${d.anio}${d.abierta ? "" : " · cerrado"}</div><div class="n">${avPct(t)}%</div>
         <div class="det" style="color:inherit">${t.listos} de ${t.total} personas ya están en el censo.${cero ? ` ${cero} IGHO sin ninguna respuesta.` : ""}</div></div>
       <button class="btn-sec" id="avc-copiar" style="width:100%">Copiar resumen para enviar</button>
-      ${gs.map((g) => { const k = g.id || "sin", ab = avc.abiertos.has(k), p = avPct(g); return `<div class="panel avc"><div class="kclase-h"><h4>${g.id ? "IGHO " : ""}${esc(g.nombre)}</h4><span class="st ${p === 100 ? "yes" : !g.listos ? "no" : ""}">${p === 100 ? "Completo" : !g.listos ? "Nadie todavía" : p + "%"}</span></div>
-          <div class="muted">${g.id ? `Líder: ${esc(g.lider || "sin líder")} · Cobertura: ${esc(g.cobertura.join(" y ") || "sin cobertura")}` : "Personas de la base que no están en un IGHO"}</div>
+      ${gs.map((g) => { const k = g.k || g.id || "sin", ab = avc.abiertos.has(k), p = avPct(g); return `<div class="panel avc"><div class="kclase-h"><h4>${g.id ? "IGHO " : ""}${esc(g.nombre)}</h4><span class="st ${p === 100 ? "yes" : !g.listos ? "no" : ""}">${p === 100 ? "Completo" : !g.listos ? "Nadie todavía" : p + "%"}</span></div>
+          <div class="muted">${g.id ? `Líder: ${esc(g.lider || "sin líder")} · Cobertura: ${esc(g.cobertura.join(" y ") || "sin cobertura")}` : g.k === "cobertura" ? "Cubren varios IGHO y no pertenecen a uno solo" : "Personas de la base que no están en un IGHO"}</div>
           <div class="bar-track" style="margin:12px 0 8px"><div class="bar" style="width:${p}%"></div></div>
           <div><b>${g.listos} de ${g.total}</b> personas${g.nuevos ? ` · ${g.nuevos} nueva${g.nuevos > 1 ? "s" : ""} por revisar` : ""}</div>
           ${g.faltan.length ? `<button class="link" data-avc="${k}" aria-expanded="${ab}" style="margin-top:8px">${ab ? "Ocultar" : `Ver quién falta (${g.faltan.length})`}</button>
@@ -4899,7 +4899,7 @@ function crBuscar() {
       <div class="cr-grid">
         <div><label>Bautizado</label>${sel("cf-bautizado", "bautizado", [["", "Todos"], ["si", "Bautizados"], ["no", "No bautizados"], ["_none", "Sin dato"]])}</div>
         <div><label>Cobertura del Consejo</label>${sel("cf-anciano", "anciano", [["", "Todos"], ...d.ancianos.map((a) => [a, a]), ["_none", "Sin cobertura"]])}</div>
-        <div><label>IGHO</label>${sel("cf-igho", "igho", [["", "Todos"], ...d.igho.map((g) => [g.id, g.nombre]), ["_none", "Sin IGHO"]])}</div>
+        <div><label>IGHO</label>${sel("cf-igho", "igho", [["", "Todos"], ...d.igho.map((g) => [g.id, g.nombre]), ["_cob", "Cobertura (varios IGHO)"], ["_none", "Sin IGHO"]])}</div>
         <div><label>Rol en el IGHO</label>${sel("cf-rol", "rol", [["", "Todos"], ...IG_ROLES])}</div>
         <div><label>Ministerio</label>${sel("cf-min", "min", [["", "Todos"], ...[...d.mins.values()].filter((x) => x.codigo !== "apoyo_igho").map((x) => [x.codigo, "Sirve en " + x.nombre]), ["_any", "Sirve en alguno"], ["_none", "No sirve en ninguno"]])}</div>
         <div><label>Clases de Formación</label>${sel("cf-curso", "curso", cursosOps)}</div>
@@ -5110,7 +5110,7 @@ async function crEditar(id) {
     <div class="two"><div><label>Sexo</label><select id="ce-s">${opciones([["", "—"], ["femenino", "Femenino"], ["masculino", "Masculino"]], x.sexo || "")}</select></div>
       <div><label>Estado civil</label><select id="ce-c">${opciones(CIVIL, x.estado_civil || "")}</select></div></div>
     <label>Fecha de nacimiento</label><input id="ce-fn" type="date" max="${ymd(new Date())}" value="${esc(x.fecha_nacimiento || "")}">
-    <div class="two"><div><label>IGHO</label><select id="ce-ig">${opciones([["", "Sin IGHO"], ...d.igho.map((g) => [g.id, g.nombre])], x.igho_id || "")}</select></div>
+    <div class="two"><div><label>IGHO</label><select id="ce-ig">${opciones([["", "Sin IGHO"], ["cobertura", "Cobertura (varios IGHO)"], ...d.igho.map((g) => [g.id, g.nombre])], x.igho_id || (x.igho_rol === "cobertura" ? "cobertura" : ""))}</select></div>
       <div><label>Rol en el IGHO</label><select id="ce-rol">${opciones(IG_ROLES, x.igho_rol || "asistente")}</select></div></div>
     <label>Iglesia el domingo</label><select id="ce-dom">${opciones([["", "—"], ...Object.entries(CR_DOMINGO)], x.iglesia_domingo || "")}</select>
     <label>¿Bautizado/a?</label>
@@ -5138,7 +5138,7 @@ async function crEditar(id) {
       email: $("ce-e").value.trim().toLowerCase() || null, sexo: $("ce-s").value || null, estado_civil: $("ce-c").value || null,
       bautizado: b === "si" ? true : b === "no" ? false : null, fecha_bautismo: b === "si" ? $("ce-fb").value || null : null,
       fecha_nacimiento: $("ce-fn").value || null, ...($("ce-fn").value ? { anio_nacimiento_aprox: +$("ce-fn").value.slice(0, 4) } : {}),
-      igho_id: ig, igho_rol: ig ? $("ce-rol").value : null, iglesia_domingo: $("ce-dom").value || null,
+      igho_id: ig === "cobertura" ? null : ig, igho_rol: ig === "cobertura" ? "cobertura" : ig ? $("ce-rol").value : null, iglesia_domingo: $("ce-dom").value || null,
       notas: $("ce-notas").value.trim() || null, actualizado_en: new Date().toISOString(),
     }).eq("id", id);
     if (!r.error) {
@@ -9113,7 +9113,7 @@ function camposServicio(p, pre) {
   if (!p._min0) p._min0 = [...mis.keys()];
   const roles = [["asistente", yo ? "Participo" : "Participa"], ["apoyo", "Apoyo"], ["lider", "Líder"], ...(p.igho_rol === "anfitrion" ? [["anfitrion", "Anfitrión"]] : [])];
   return `<div id="${pre}srv" class="${esChico(p.fecha_nacimiento) ? "hidden" : ""}">
-    <div id="${pre}irbox" class="${p.igho_id === "ninguno" || (yo && !p.igho_id) ? "hidden" : ""}"><label>${yo ? "¿Qué haces en tu IGHO?" : "¿Qué hace en su IGHO?"}</label>
+    <div id="${pre}irbox" class="${["ninguno", "cobertura"].includes(p.igho_id) || (yo && !p.igho_id) ? "hidden" : ""}"><label>${yo ? "¿Qué haces en tu IGHO?" : "¿Qué hace en su IGHO?"}</label>
       <div class="seg" id="${pre}ir">${roles.map(([v, l]) => `<button type="button" data-v="${v}" class="${p.igho_rol === v ? "on" : ""}">${l}</button>`).join("")}</div></div>
     <label>${yo ? "¿Sirves en algún ministerio?" : "¿Sirve en algún ministerio?"}</label>
     <div class="hint">Marca todos los que correspondan y elige el rol.</div>
@@ -9131,7 +9131,7 @@ function hookServicio(pre) {
   marcas.forEach((c) => c.addEventListener("change", () => { if (c.checked) no.checked = false; pinta(); }));
   no.addEventListener("change", () => { if (no.checked) marcas.forEach((c) => (c.checked = false)); pinta(); });
   $(pre + "fn").addEventListener("change", () => caja.classList.toggle("hidden", esChico($(pre + "fn").value)));
-  $(pre + "ig")?.addEventListener("change", () => $(pre + "irbox").classList.toggle("hidden", $(pre + "ig").value === "ninguno" || (pre === "cy-" && !$(pre + "ig").value)));
+  $(pre + "ig")?.addEventListener("change", () => $(pre + "irbox").classList.toggle("hidden", ["ninguno", "cobertura"].includes($(pre + "ig").value) || (pre === "cy-" && !$(pre + "ig").value)));
 }
 function leerServicio(pre, p) {
   const caja = $(pre + "srv"); if (!caja) return;
@@ -9148,7 +9148,7 @@ function leerServicio(pre, p) {
 
 // Campos de una persona (para ti y para cada familiar)
 function camposPersona(p, pre, conIgho) {
-  const ighos = [["", pre === "cf-" && p.vive_conmigo ? "El mismo IGHO que yo" : "—"], ["ninguno", pre === "cy-" ? "Ninguno · no asisto a un IGHO" : "Ninguno · no asiste a un IGHO"], ...cz.info.ighos.map((g) => [g.id, g.nombre])];
+  const ighos = [["", pre === "cf-" && p.vive_conmigo && !["", "ninguno", "cobertura"].includes(cz.yo?.igho_id || "") ? "El mismo IGHO que yo" : "—"], ["cobertura", "Cobertura · visito varios IGHO".replace("visito", pre === "cy-" ? "visito" : "visita")], ["ninguno", pre === "cy-" ? "Ninguno · no asisto a un IGHO" : "Ninguno · no asiste a un IGHO"], ...cz.info.ighos.map((g) => [g.id, g.nombre])];
   return `<div class="two"><div><label>Nombres</label><input id="${pre}n" value="${esc(p.nombres || "")}" autocomplete="off"></div>
       <div><label>Apellidos</label><input id="${pre}a" value="${esc(p.apellidos || "")}" autocomplete="off"></div></div>
     <label>Celular</label><input id="${pre}t" type="tel" inputmode="tel" placeholder="${p.tel_fin ? `Termina en …${esc(p.tel_fin)} · escríbelo si cambió` : "09…"}" value="${esc(p.telefono || "")}">
@@ -9386,7 +9386,7 @@ async function revisarCenso(x) {
     ["Celular", p.telefono, "telefono"], ["Nacimiento", p.fecha_nacimiento ? fmtCorta.format(fromYmd(p.fecha_nacimiento)) : "", "fecha_nacimiento", (v) => v ? fmtCorta.format(fromYmd(v)) : ""],
     ["Sexo", p.sexo, "sexo"], ["Estado civil", civil(p.estado_civil), "estado_civil", civil], ["Bautizado/a", bau(p.bautizado), "bautizado", bau],
     ["Domingo", p.iglesia_domingo ? nombreDomingo(p.iglesia_domingo, p.iglesia_domingo_otra) : "", "iglesia_domingo", (v, a) => (v ? nombreDomingo(v, a.iglesia_domingo_otra) : "")],
-    ["IGHO", p.igho_id === "ninguno" ? "Ninguno" : ighoN.get(p.igho_id) || "", "igho_id", (v) => ighoN.get(v) || ""],
+    ["IGHO", p.igho_id === "ninguno" ? "Ninguno" : p.igho_id === "cobertura" ? "Cobertura (varios IGHO)" : ighoN.get(p.igho_id) || "", "igho_id", (v, a) => ighoN.get(v) || (!v && a.igho_rol === "cobertura" ? "Cobertura (varios IGHO)" : "")],
     ["Rol en el IGHO", p.igho_rol ? rolI(p.igho_rol) : "", "igho_rol", rolI],
   ];
   const tarjeta = (p, i) => {
@@ -9434,7 +9434,7 @@ async function revisarCenso(x) {
 // ===================================================================
 // AVISOS: notificaciones al teléfono + campana dentro de la app
 // ===================================================================
-const VERSION_APP = "29-dic · v40";
+const VERSION_APP = "29-dic · v41";
 const FUNCION_AVISOS = "swift-action"; // Edge Function en Supabase (se muestra como «notificar»)
 const av = { lista: [], noLeidas: 0, timer: null };
 const IR_A = [["", "Página principal"], ["domingo", "Este domingo"], ["anfitriones", "Anfitriones"], ["bienvenida", "Bienvenida"], ["igho", "Mi IGHO"], ["kidz", "Kidz"], ["worship", "Arco Worship"], ["formacion", "Formación Cristiana"], ["stand", "Stand de información"]];
