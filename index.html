@@ -4771,7 +4771,7 @@ const CR_FILTROS_VACIOS = { bautizado: "", igho: "", anciano: "", rol: "", sexo:
 function crPasa(p, f = cr.f, q = cr.q) {
   if (q) { const t = unaccent(q); if (!unaccent(`${p.nombre} ${p.telefono || ""}`).includes(t)) return false; }
   if (f.bautizado && (f.bautizado === "si" ? p.bautizado !== true : f.bautizado === "no" ? p.bautizado !== false : p.bautizado != null)) return false;
-  if (f.igho && (f.igho === "_none" ? !!p.igho_id || p.igho_rol === "cobertura" : f.igho === "_cob" ? !!p.igho_id || p.igho_rol !== "cobertura" : p.igho_id !== f.igho)) return false;
+  if (f.igho && (f.igho === "_none" ? !!p.igho_id || p.igho_rol === "cobertura" : f.igho === "_cob" ? !!p.igho_id || p.igho_rol !== "cobertura" : p.igho_id !== f.igho && p.igho_sirve_id !== f.igho)) return false;
   if (f.anciano && (f.anciano === "_none" ? p.ancianos.length > 0 : !p.ancianos.includes(f.anciano) && !p.minCods.some((m) => (cr.d.ancMin.get(m) || []).includes(f.anciano)))) return false;
   if (f.rol && (!p.igho_id || (p.igho_rol || "asistente") !== f.rol)) return false;
   if (f.sexo && (f.sexo === "_none" ? !!p.sexo : p.sexo !== f.sexo)) return false;
@@ -4878,7 +4878,7 @@ async function crAvance() {
 function crFila(p, extra = "") {
   const b = p.bautizado ? "" : p.bautizado === false ? ` <span class="st cr-tag">No bautizado</span>` : "";
   return `<div class="li"><div style="min-width:0"><button class="link name-btn" data-cred="${p.id}">${esc(p.nombre)}</button>${b}
-    <div class="muted">${esc(p.ighoNombre)}${p.minNombres.length ? " · " + esc(p.minNombres.join(", ")) : ""}${extra}</div><div>${telHtml(p.telefono)}</div></div>
+    <div class="muted">${esc(p.ighoNombre)}${p.igho_sirve_id ? ` · ${p.igho_sirve_rol === "lider" ? "lidera" : "apoya"} IGHO ${esc(cr.d.igho.find((g) => g.id === p.igho_sirve_id)?.nombre || "")}` : ""}${p.minNombres.length ? " · " + esc(p.minNombres.join(", ")) : ""}${extra}</div><div>${telHtml(p.telefono)}</div></div>
     <button class="btn-sec mini" data-cred="${p.id}">✏️ Editar</button></div>`;
 }
 function crConectarFilas(cont, volver) {
@@ -5099,7 +5099,7 @@ function crPersonas() {
 async function crEditar(id) {
   const m = $("cr-main"), d = cr.d;
   m.innerHTML = '<div class="loading">Cargando…</div>'; window.scrollTo(0, 0);
-  const { data: x, error } = await sb.from("personas").select("id, nombres, apellidos, telefono, email, sexo, estado_civil, bautizado, fecha_bautismo, fecha_nacimiento, igho_id, igho_rol, iglesia_domingo, notas").eq("id", id).single();
+  const { data: x, error } = await sb.from("personas").select("id, nombres, apellidos, telefono, email, sexo, estado_civil, bautizado, fecha_bautismo, fecha_nacimiento, igho_id, igho_rol, igho_sirve_id, igho_sirve_rol, iglesia_domingo, notas").eq("id", id).single();
   if (error) { m.innerHTML = `<div class="soon">${esc(error.message)}</div>`; return; }
   const p = d.personas.find((y) => y.id === id) || { cursos: new Set() };
   m.innerHTML = `<div class="panel"><h4>Editar ficha</h4>
@@ -5112,6 +5112,8 @@ async function crEditar(id) {
     <label>Fecha de nacimiento</label><input id="ce-fn" type="date" max="${ymd(new Date())}" value="${esc(x.fecha_nacimiento || "")}">
     <div class="two"><div><label>IGHO</label><select id="ce-ig">${opciones([["", "Sin IGHO"], ["cobertura", "Cobertura (varios IGHO)"], ...d.igho.map((g) => [g.id, g.nombre])], x.igho_id || (x.igho_rol === "cobertura" ? "cobertura" : ""))}</select></div>
       <div><label>Rol en el IGHO</label><select id="ce-rol">${opciones(IG_ROLES, x.igho_rol || "asistente")}</select></div></div>
+    <div class="two"><div><label>Sirve en otro IGHO</label><select id="ce-ig2">${opciones([["", "No"], ...d.igho.map((g) => [g.id, g.nombre])], x.igho_sirve_id || "")}</select></div>
+      <div><label>Rol en ese IGHO</label><select id="ce-rol2">${opciones([["apoyo", "Apoyo"], ["lider", "Líder"]], x.igho_sirve_rol || "apoyo")}</select></div></div>
     <label>Iglesia el domingo</label><select id="ce-dom">${opciones([["", "—"], ...Object.entries(CR_DOMINGO)], x.iglesia_domingo || "")}</select>
     <label>¿Bautizado/a?</label>
     <div class="seg" id="ce-b">${[["si", "Sí"], ["no", "No"]].map(([v, l]) => `<button type="button" data-v="${v}" class="${(x.bautizado ? "si" : x.bautizado === false ? "no" : "") === v ? "on" : ""}">${l}</button>`).join("")}</div>
@@ -5131,14 +5133,15 @@ async function crEditar(id) {
   $("ce-save").addEventListener("click", async () => {
     const msg = $("ce-msg"); msg.classList.remove("err");
     if (!$("ce-n").value.trim()) { msg.classList.add("err"); msg.textContent = "El nombre no puede quedar vacío."; return; }
-    const b = $("ce-b").querySelector("button.on")?.dataset.v, ig = $("ce-ig").value || null;
+    const b = $("ce-b").querySelector("button.on")?.dataset.v, ig = $("ce-ig").value || null, ig2 = $("ce-ig2").value || null;
+    if (ig2 && ig2 === ig) { msg.classList.add("err"); msg.textContent = "Los dos IGHO deben ser diferentes."; return; }
     $("ce-save").disabled = true;
     let r = await sb.from("personas").update({
       nombres: $("ce-n").value.trim(), apellidos: $("ce-a").value.trim() || null, telefono: normalizarTelefono($("ce-t").value) || null,
       email: $("ce-e").value.trim().toLowerCase() || null, sexo: $("ce-s").value || null, estado_civil: $("ce-c").value || null,
       bautizado: b === "si" ? true : b === "no" ? false : null, fecha_bautismo: b === "si" ? $("ce-fb").value || null : null,
       fecha_nacimiento: $("ce-fn").value || null, ...($("ce-fn").value ? { anio_nacimiento_aprox: +$("ce-fn").value.slice(0, 4) } : {}),
-      igho_id: ig === "cobertura" ? null : ig, igho_rol: ig === "cobertura" ? "cobertura" : ig ? $("ce-rol").value : null, iglesia_domingo: $("ce-dom").value || null,
+      igho_id: ig === "cobertura" ? null : ig, igho_rol: ig === "cobertura" ? "cobertura" : ig ? $("ce-rol").value : null, igho_sirve_id: ig2, igho_sirve_rol: ig2 ? $("ce-rol2").value : null, iglesia_domingo: $("ce-dom").value || null,
       notas: $("ce-notas").value.trim() || null, actualizado_en: new Date().toISOString(),
     }).eq("id", id);
     if (!r.error) {
@@ -9131,7 +9134,7 @@ function hookServicio(pre) {
   marcas.forEach((c) => c.addEventListener("change", () => { if (c.checked) no.checked = false; pinta(); }));
   no.addEventListener("change", () => { if (no.checked) marcas.forEach((c) => (c.checked = false)); pinta(); });
   $(pre + "fn").addEventListener("change", () => caja.classList.toggle("hidden", esChico($(pre + "fn").value)));
-  $(pre + "ig")?.addEventListener("change", () => $(pre + "irbox").classList.toggle("hidden", ["ninguno", "cobertura"].includes($(pre + "ig").value) || (pre === "cy-" && !$(pre + "ig").value)));
+  hookDosIghos(pre);
 }
 function leerServicio(pre, p) {
   const caja = $(pre + "srv"); if (!caja) return;
@@ -9144,6 +9147,46 @@ function leerServicio(pre, p) {
   const van = new Set(p.ministerios.map((m) => String(m.id)));
   p.ministerios_quita = (p._min0 || []).filter((id) => !van.has(id));
   p.sin_ministerio = caja.querySelector("[data-min-no]").checked;
+}
+
+// Está en dos IGHO: asiste a uno (igho_id) y sirve en otro (igho_sirve_id)
+const sinIghoFijo = (v) => ["ninguno", "cobertura"].includes(v);
+function camposDosIghos(p, pre) {
+  const yo = pre === "cy-", dos = p.dos_ighos ?? !!p.igho_sirve_id;
+  return `<div class="hint ${p.igho_id === "cobertura" ? "" : "hidden"}" id="${pre}cob">${yo ? "No tienes que elegir un IGHO. Si lideras o asistes a uno, elígelo en la lista." : "No tiene que elegir un IGHO. Si lidera o asiste a uno, elígelo en la lista."}</div>
+    <div id="${pre}dosbox" class="${sinIghoFijo(p.igho_id) || esChico(p.fecha_nacimiento) ? "hidden" : ""}">
+      <label class="check" style="margin-bottom:12px"><input type="checkbox" id="${pre}dos" ${dos ? "checked" : ""}> ${yo ? "Soy parte de dos IGHO" : "Es parte de dos IGHO"}</label>
+      <div id="${pre}dosx" class="${dos ? "" : "hidden"}"><label>${yo ? "¿En cuál IGHO sirves?" : "¿En cuál IGHO sirve?"}</label>
+        <select id="${pre}ig2">${opciones([["", "—"], ...cz.info.ighos.map((g) => [g.id, g.nombre])], p.igho_sirve_id || "")}</select>
+        <div class="seg" id="${pre}ir2">${[["apoyo", "Apoyo"], ["lider", "Líder"]].map(([v, l]) => `<button type="button" data-v="${v}" class="${p.igho_sirve_rol === v ? "on" : ""}">${l}</button>`).join("")}</div></div></div>`;
+}
+function pintarDosIghos(pre) {
+  const v = $(pre + "ig").value, yo = pre === "cy-", chico = esChico($(pre + "fn").value), puede = !sinIghoFijo(v) && !chico, dos = puede && $(pre + "dos").checked;
+  $(pre + "cob").classList.toggle("hidden", v !== "cobertura");
+  $(pre + "dosbox").classList.toggle("hidden", !puede);
+  $(pre + "dosx").classList.toggle("hidden", !dos);
+  $(pre + "iglb").textContent = dos ? (yo ? "¿A cuál IGHO asistes?" : "¿A cuál IGHO asiste?") : "Iglesia de hogar (IGHO)";
+  $(pre + "irbox").classList.toggle("hidden", dos || sinIghoFijo(v) || (yo && !v));
+}
+function hookDosIghos(pre) {
+  hookSegSimple(pre + "ir2");
+  for (const id of ["ig", "dos", "fn"]) $(pre + id).addEventListener("change", () => pintarDosIghos(pre));
+  pintarDosIghos(pre);
+}
+function leerDosIghos(pre, p) {
+  const dos = !$(pre + "dosbox").classList.contains("hidden") && $(pre + "dos").checked;
+  p.dos_ighos = dos; p.igho_sirve_id = dos ? $(pre + "ig2").value : ""; p.igho_sirve_rol = dos ? $(pre + "ir2").querySelector("button.on")?.dataset.v || "" : "";
+  if (dos) p.igho_rol = "asistente";
+}
+// Devuelve el mensaje de lo que falta, o "" si está bien
+function faltaDosIghos(pre, p) {
+  if (!p.dos_ighos) return "";
+  const yo = pre === "cy-", asiste = p.igho_id || (!yo && p.vive_conmigo && !sinIghoFijo(cz.yo?.igho_id) ? cz.yo?.igho_id : "") || "";
+  if (!asiste) return yo ? "Elige a cuál IGHO asistes." : "Elige a cuál IGHO asiste.";
+  if (!p.igho_sirve_id) return yo ? "Elige en cuál IGHO sirves." : "Elige en cuál IGHO sirve.";
+  if (asiste === p.igho_sirve_id) return "Los dos IGHO deben ser diferentes: uno donde asiste y otro donde sirve.";
+  if (!p.igho_sirve_rol) return yo ? "Elige si eres apoyo o líder en el IGHO donde sirves." : "Elige si es apoyo o líder en el IGHO donde sirve.";
+  return "";
 }
 
 // Campos de una persona (para ti y para cada familiar)
@@ -9160,7 +9203,7 @@ function camposPersona(p, pre, conIgho) {
     <div class="seg" id="${pre}b">${[["si", "Sí"], ["no", "No"]].map(([v, l]) => `<button type="button" data-v="${v}" class="${p.bautizado === v ? "on" : ""}">${l}</button>`).join("")}</div>
     <label>${pre === "cy-" ? "¿Dónde asistes el domingo?" : "¿Dónde asiste el domingo?"}</label><select id="${pre}dom">${opciones(pre === "cy-" ? DOMINGO_OPC : DOMINGO_OPC.map(([k, t]) => [k, k === "ninguna" ? "No asiste el domingo" : t]), p.iglesia_domingo || "")}</select>
     <div id="${pre}domx" class="${p.iglesia_domingo === "otra" ? "" : "hidden"}"><label>¿Qué iglesia?</label><input id="${pre}domo" maxlength="80" autocomplete="off" value="${esc(p.iglesia_domingo_otra || "")}"></div>
-    ${conIgho ? `<label>Iglesia de hogar (IGHO)</label><select id="${pre}ig">${opciones(ighos, p.igho_id || "")}</select>` : ""}
+    ${conIgho ? `<label id="${pre}iglb" for="${pre}ig">Iglesia de hogar (IGHO)</label><select id="${pre}ig">${opciones(ighos, p.igho_id || "")}</select>${camposDosIghos(p, pre)}` : ""}
     ${camposServicio(p, pre)}
     ${pre === "cy-" ? `<label>Clases de Formación Cristiana que ya tomaste</label>
       ${cz.info.cursos.map((c) => `<label class="check" style="margin-bottom:8px"><input type="checkbox" data-cz-curso="${c.id}" ${(p.cursos || []).includes(String(c.id)) ? "checked" : ""}> ${esc(c.nombre)}</label>`).join("")}` : ""}`;
@@ -9177,6 +9220,7 @@ function leerPersona(pre, base) {
   if (pre === "cy-") p.cursos = [...document.querySelectorAll("[data-cz-curso]")].filter((c) => c.checked).map((c) => c.dataset.czCurso);
   p.iglesia_domingo = v("dom"); p.iglesia_domingo_otra = p.iglesia_domingo === "otra" ? v("domo") : "";
   leerServicio(pre, p);
+  if ($(pre + "dos")) leerDosIghos(pre, p);
   return p;
 }
 
@@ -9237,6 +9281,7 @@ function pintarCensoPublico() {
       const p = leerPersona("cy-", cz.yo);
       if (!p.nombres) return ($("cz-msg").textContent = "Escribe tus nombres.");
       if ($("cy-t").value.trim() && p.telefono.length !== 10) return ($("cz-msg").textContent = "El celular debe tener 10 dígitos (09…).");
+      { const f = faltaDosIghos("cy-", p); if (f) return ($("cz-msg").textContent = f); }
       cz.yo = p; cz.direccion = $("cy-dir").value.trim(); cz.paso = 3; pintarCensoPublico();
     });
     return;
@@ -9316,6 +9361,7 @@ function pintarFamiliar() {
     const p = leerPersona("cf-", m); delete p._nuevo; delete p._base;
     if (!p.nombres) return ($("cf-msg").textContent = "Escribe sus nombres.");
     if ($("cf-t").value.trim() && p.telefono.length !== 10) return ($("cf-msg").textContent = "El celular debe tener 10 dígitos (09…).");
+    { const f = faltaDosIghos("cf-", p); if (f) return ($("cf-msg").textContent = f); }
     if (cz.editando.i === null) cz.familia.push(p); else cz.familia[cz.editando.i] = p;
     cz.editando = null; pintarCensoPublico();
   });
@@ -9397,6 +9443,7 @@ async function revisarCenso(x) {
       ${cambios.map((c) => `<div class="cz-dif">${c.l}: ${c.igual ? esc(c.nuevo) + " (igual)" : a && c.viejo ? `${esc(c.viejo)} → <b>${esc(c.nuevo)}</b>` : `<b>${esc(c.nuevo)}</b>`}</div>`).join("")}
       ${i === 0 && p.tiempo_en_arco ? `<div class="cz-dif">Tiempo en Arco: <b>${esc((TIEMPO.find(([k]) => k === p.tiempo_en_arco) || [, ""])[1])}</b></div>` : ""}
       ${(p.cursos || []).length ? `<div class="cz-dif">Cursos: <b>${(p.cursos || []).map((c) => esc(cursoN.get(String(c)) || c)).join(", ")}</b></div>` : ""}
+      ${p.dos_ighos && p.igho_sirve_id ? `<div class="cz-dif">Está en dos IGHO: asiste al de arriba y sirve en <b>${esc(ighoN.get(p.igho_sirve_id) || "")} (${p.igho_sirve_rol === "lider" ? "líder" : "apoyo"})</b></div>` : ""}
       ${(p.ministerios || []).length ? `<div class="cz-dif">Sirve en: <b>${p.ministerios.map((m) => `${esc(minN.get(String(m.id)) || m.id)} (${m.rol === "lider" ? "líder" : "siervo/a"}${m.detalle ? " · " + esc(m.detalle) : ""})`).join(", ")}</b></div>` : p.sin_ministerio ? `<div class="cz-dif">No sirve en un ministerio</div>` : ""}
       ${(p.ministerios_quita || []).length ? `<div class="cz-dif">Ya no sirve en: <b>${p.ministerios_quita.map((id) => esc(minN.get(String(id)) || id)).join(", ")}</b></div>` : ""}
       ${!a ? `<div class="hint" style="margin-top:8px">¿Ya está en la base con otro nombre? Únela:</div>
@@ -9434,7 +9481,7 @@ async function revisarCenso(x) {
 // ===================================================================
 // AVISOS: notificaciones al teléfono + campana dentro de la app
 // ===================================================================
-const VERSION_APP = "29-dic · v41";
+const VERSION_APP = "29-dic · v42";
 const FUNCION_AVISOS = "swift-action"; // Edge Function en Supabase (se muestra como «notificar»)
 const av = { lista: [], noLeidas: 0, timer: null };
 const IR_A = [["", "Página principal"], ["domingo", "Este domingo"], ["anfitriones", "Anfitriones"], ["bienvenida", "Bienvenida"], ["igho", "Mi IGHO"], ["kidz", "Kidz"], ["worship", "Arco Worship"], ["formacion", "Formación Cristiana"], ["stand", "Stand de información"]];
