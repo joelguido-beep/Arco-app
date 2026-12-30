@@ -9243,6 +9243,7 @@ async function buscarCenso(nombre, apellido, cont, onPick, textoNuevo, onNuevo) 
 function pintarCensoPublico() {
   const body = $("cz-body");
   const pasos = `<div class="cz-paso">Paso ${cz.paso} de 3</div>`;
+  if (cz.paso === "ya" || cz.paso === "ok") return pintarYaRespondio();
   if (cz.paso === 1) {
     body.innerHTML = `${pasos}<div class="panel"><h4>¿Quién eres?</h4>
         <div class="hint">Búscate en la lista de la iglesia. Si no apareces, te agregamos.</div>
@@ -9252,19 +9253,29 @@ function pintarCensoPublico() {
     const buscar = () => buscarCenso($("cz-qn").value.trim(), $("cz-qa").value.trim(), $("cz-res"),
       async (p) => {
         // Trae lo que ya está en la base para que solo revise y corrija
-        const { data: d } = await sb.rpc("censo_persona", { p_codigo: cz.codigo, p_id: p.id });
+        const [{ data: d }, { data: est }] = await Promise.all([sb.rpc("censo_persona", { p_codigo: cz.codigo, p_id: p.id }), sb.rpc("censo_estado", { p_codigo: cz.codigo, p_id: p.id })]);
+        cz.ya = est?.respondio ? est : null;
         if (d?.yo) {
           cz.yo = { ...d.yo, tel_fin: p.tel_fin, _nombre: p.nombre, _base: true };
           cz.direccion = d.direccion || "";
           if (!cz.familia.length) cz.familia = (d.familia || []).map((m) => ({ ...m, _base: true }));
-          cz.paso = 2; return pintarCensoPublico();
+          // Si ya respondió y falta revisarlo, se corrige sobre lo que envió
+          const antes = (x) => ({ ...x, _base: !!x.persona_id, _min0: [...new Set([...(x.ministerios || []).map((m) => String(m.id)), ...(x.ministerios_quita || []).map(String)])] });
+          if (cz.ya?.datos && cz.ya.por === "yo") {
+            cz.yo = { ...antes(cz.ya.datos.yo), _base: true, tel_fin: p.tel_fin, _nombre: p.nombre };
+            cz.direccion = cz.ya.datos.direccion || ""; cz.familia = (cz.ya.datos.familia || []).map(antes);
+          } else if (cz.ya?.datos) {
+            const { relacion, vive_conmigo, ...suyo } = antes(cz.ya.datos);
+            cz.yo = { ...cz.yo, ...Object.fromEntries(Object.entries(suyo).filter(([, v]) => v !== "" && v != null)) };
+          }
+          cz.paso = cz.ya ? "ya" : 2; return pintarCensoPublico();
         } const [n, ...a] = p.nombre.split(" "); cz.yo = { persona_id: p.id, nombres: n, apellidos: a.join(" "), tel_fin: p.tel_fin, _nombre: p.nombre };
         // separar nombres y apellidos según lo que escribió
         const ap = unaccent($("cz-qa").value.trim()), idx = unaccent(p.nombre).indexOf(" " + ap.split(" ")[0]);
         if (idx > 0) { cz.yo.nombres = p.nombre.slice(0, idx); cz.yo.apellidos = p.nombre.slice(idx + 1); } else { cz.yo.nombres = n; cz.yo.apellidos = a.join(" "); }
         cz.paso = 2; pintarCensoPublico(); },
       "No estoy en la lista · soy nuevo/a",
-      () => { cz.yo = { persona_id: null, nombres: $("cz-qn").value.trim(), apellidos: $("cz-qa").value.trim() }; cz.paso = 2; pintarCensoPublico(); });
+      () => { cz.ya = null; cz.yo = { persona_id: null, nombres: $("cz-qn").value.trim(), apellidos: $("cz-qa").value.trim() }; cz.paso = 2; pintarCensoPublico(); });
     $("cz-buscar").addEventListener("click", buscar);
     $("cz-qa").addEventListener("keydown", (e) => { if (e.key === "Enter") buscar(); });
     return;
@@ -9279,7 +9290,7 @@ function pintarCensoPublico() {
       <button class="btn-primary" id="cz-sig">Siguiente: tu familia</button>
       <button class="btn-sec" id="cz-atras" style="width:100%">← No soy yo</button><div class="ok err" id="cz-msg"></div>`;
     hookSegSimple("cy-b"); hookServicio("cy-");
-    $("cz-atras").addEventListener("click", () => { cz.familia = cz.familia.filter((m) => !m._base); cz.paso = 1; pintarCensoPublico(); });
+    $("cz-atras").addEventListener("click", () => { cz.familia = cz.ya ? [] : cz.familia.filter((m) => !m._base); cz.ya = null; cz.paso = 1; pintarCensoPublico(); });
     $("cz-sig").addEventListener("click", () => {
       const p = leerPersona("cy-", cz.yo);
       if (!p.nombres) return ($("cz-msg").textContent = "Escribe tus nombres.");
@@ -9316,9 +9327,27 @@ function pintarCensoPublico() {
     return;
   }
   body.innerHTML = `<div class="total-card" style="margin-top:20px"><div class="l">✓ ¡Gracias, ${esc(cz.yo.nombres.split(" ")[0])}!</div>
-      <div class="n" style="font-size:26px">Recibimos tu censo</div><div class="det">${cz.familia.length ? `Con ${cz.familia.length} familiar${cz.familia.length > 1 ? "es" : ""}. ` : ""}El equipo de Arco Ríos lo revisará.</div></div>
+      <div class="n" style="font-size:26px">${cz.ya ? "Recibimos tus cambios" : "Recibimos tu censo"}</div><div class="det" style="color:inherit">${cz.familia.length ? `Con ${cz.familia.length} familiar${cz.familia.length > 1 ? "es" : ""}. ` : ""}El equipo de Arco Ríos lo revisará.</div></div>
     <button class="btn-sec" id="cz-otro" style="width:100%">Llenar el censo de otra persona</button>`;
-  $("cz-otro").addEventListener("click", () => { cz.yo = null; cz.familia = []; cz.direccion = ""; cz.paso = 1; pintarCensoPublico(); });
+  $("cz-otro").addEventListener("click", () => { cz.yo = null; cz.ya = null; cz.familia = []; cz.direccion = ""; cz.paso = 1; pintarCensoPublico(); });
+}
+// Al elegir su nombre, si ya está en el censo: ¿necesita corregir algo?
+function pintarYaRespondio() {
+  const body = $("cz-body"), n = esc((cz.yo.nombres || "").split(" ")[0]), otra = () => { cz.yo = null; cz.ya = null; cz.familia = []; cz.direccion = ""; cz.paso = 1; pintarCensoPublico(); };
+  if (cz.paso === "ok") {
+    body.innerHTML = `<div class="total-card" style="margin-top:20px"><div class="l">✓ ¡Gracias, ${n}!</div><div class="n" style="font-size:26px">Todo está listo</div><div class="det" style="color:inherit">No tienes que hacer nada más.</div></div>
+      <button class="btn-sec" id="cz-otro" style="width:100%">Llenar el censo de otra persona</button>`;
+    return $("cz-otro").addEventListener("click", otra);
+  }
+  const f = fmtCorta.format(new Date(cz.ya.fecha));
+  body.innerHTML = `<div class="total-card" style="margin-top:20px"><div class="l">✓ Hola, ${n}</div><div class="n" style="font-size:26px">${cz.ya.por === "yo" ? "Ya llenaste el censo" : "Ya estás en el censo"}</div>
+      <div class="det" style="color:inherit">${cz.ya.por === "yo" ? `Lo enviaste el ${f}.` : `Alguien de tu familia te incluyó el ${f}.`} ¿Necesitas corregir algo?</div></div>
+    <button class="btn-primary" id="cz-corr">Sí, corregir algo</button>
+    <button class="btn-sec" id="cz-bien" style="width:100%">No, todo está bien</button>
+    <button class="btn-sec" id="cz-nosoy" style="width:100%">← No soy yo</button>`;
+  $("cz-corr").addEventListener("click", () => { cz.paso = 2; pintarCensoPublico(); });
+  $("cz-bien").addEventListener("click", () => { cz.paso = "ok"; pintarCensoPublico(); });
+  $("cz-nosoy").addEventListener("click", otra);
 }
 // Botones Sí/No que se pueden desmarcar
 function hookSegSimple(id) {
@@ -9484,7 +9513,7 @@ async function revisarCenso(x) {
 // ===================================================================
 // AVISOS: notificaciones al teléfono + campana dentro de la app
 // ===================================================================
-const VERSION_APP = "29-dic · v43";
+const VERSION_APP = "29-dic · v44";
 const FUNCION_AVISOS = "swift-action"; // Edge Function en Supabase (se muestra como «notificar»)
 const av = { lista: [], noLeidas: 0, timer: null };
 const IR_A = [["", "Página principal"], ["domingo", "Este domingo"], ["anfitriones", "Anfitriones"], ["bienvenida", "Bienvenida"], ["igho", "Mi IGHO"], ["kidz", "Kidz"], ["worship", "Arco Worship"], ["formacion", "Formación Cristiana"], ["stand", "Stand de información"]];
