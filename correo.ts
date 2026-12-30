@@ -115,12 +115,11 @@ async function enviarRecordatorio(id: number) {
   const { data: r } = await admin.from("cal_recordatorios").select("*, cal_eventos(*)").eq("id", id).maybeSingle();
   if (!r || !r.cal_eventos) throw new Error("Recordatorio no encontrado");
   const e = r.cal_eventos;
-  if (r.clase === "anunciar" && !seAnuncia(e)) {   // una prédica no se anuncia: no sale
-    await admin.from("cal_recordatorios").update({ enviado_en: new Date().toISOString(), enviados: 0, error: "Las prédicas no se anuncian" }).eq("id", id);
-    return 0;
-  }
-  const etiqueta = r.clase === "anunciar" ? "Para anunciar" : r.clase === "planificar" ? "Para planificar" : "Recordatorio";
-  const asunto = `${etiqueta}: ${e.titulo} · ${fmtCorto(e.fecha)}`;
+  // Una prédica no se anuncia: su recordatorio es un aviso de quién predica (para que el Consejo lo tenga presente)
+  const pred = !seAnuncia(e) && r.clase !== "planificar";
+  const clase = pred ? "predica" : r.clase;
+  const etiqueta = pred ? "Quién predica" : clase === "anunciar" ? "Para anunciar" : clase === "planificar" ? "Para planificar" : "Recordatorio";
+  const asunto = pred ? `Quién predica el ${fmtCorto(e.fecha)}: ${e.responsable || e.titulo}` : `${etiqueta}: ${e.titulo} · ${fmtCorto(e.fecha)}`;
   const [d1, d2] = domingosAntes(e.fecha);
   const cuerpo = `
     ${r.mensaje ? `<p style="margin:0 0 14px;padding:12px 14px;background:#FFF4EA;border-left:4px solid #F98513">${esc(r.mensaje).replace(/\n/g, "<br>")}</p>` : ""}
@@ -131,8 +130,9 @@ async function enviarRecordatorio(id: number) {
       ${e.responsable ? `<tr><td style="padding:4px 12px 4px 0;color:#6b6f8f">${e.tipo === "predica" ? "Predica" : "Responsable"}</td><td>${esc(e.responsable)}</td></tr>` : ""}
     </table>
     ${e.descripcion ? `<p style="margin:14px 0 0">${esc(e.descripcion).replace(/\n/g, "<br>")}</p>` : ""}
-    ${r.clase === "anunciar" ? `<p style="margin:14px 0 0">Se anuncia los domingos <b>${fmtLargo(d1)}</b> y <b>${fmtLargo(d2)}</b>.</p>` : ""}
-    ${r.clase === "planificar" ? `<p style="margin:14px 0 0">Faltan ${Math.round((dt(e.fecha).getTime() - dt(hoyEc()).getTime()) / 86400000 / 7)} semanas. Es buen momento para planificarlo.</p>` : ""}`;
+    ${pred ? `<p style="margin:14px 0 0">Para tu información: le toca predicar${e.responsable ? " a <b>" + esc(e.responsable) + "</b>" : ""} el ${fmtLargo(e.fecha).toLowerCase()}. No es un anuncio.</p>` : ""}
+    ${clase === "anunciar" ? `<p style="margin:14px 0 0">Se anuncia los domingos <b>${fmtLargo(d1)}</b> y <b>${fmtLargo(d2)}</b>.</p>` : ""}
+    ${clase === "planificar" ? `<p style="margin:14px 0 0">Faltan ${Math.round((dt(e.fecha).getTime() - dt(hoyEc()).getTime()) / 86400000 / 7)} semanas. Es buen momento para planificarlo.</p>` : ""}`;
   const dest = await destinatarios(r.destinos, r.personas);
   if (!dest.length) {
     await admin.from("cal_recordatorios").update({ enviado_en: new Date().toISOString(), enviados: 0, error: "Nadie de la lista tiene correo" }).eq("id", id);
@@ -200,6 +200,7 @@ async function armarBrief(reu: any) {
   const invitados = inv ? [...inv.values()].sort() : null;
   const eventos = ev.data || [];
   const anunciar = eventos.filter((e) => seAnuncia(e) && domingosAntes(e.fecha)[0] === dom1);
+  const predican = eventos.filter((e) => !seAnuncia(e) && (e.fecha === dom1 || e.fecha === dom2));   // aviso, no anuncio
   const proximos = eventos.filter((e) => e.fecha <= sumar(w, 42));
   const tareas = (ta.data || []).sort((a, b) => (a.vence || "9999") < (b.vence || "9999") ? -1 : (a.vence || "9999") > (b.vence || "9999") ? 1 : (a.fecha < b.fecha ? 1 : -1));
   const tipo = reu.tipo || "Consejo";
@@ -216,6 +217,7 @@ async function armarBrief(reu: any) {
     ${reu.mensaje ? `${h3("Palabra para el Consejo")}<div style="padding:12px 16px;background:#F4F1EC;border-left:4px solid #223382"><p style="margin:0">${parrafos(reu.mensaje)}</p></div>` : ""}
     ${h3(`Temas para conversar (${temas.length})`)}${temas.length ? ul(temas.map((a) => `<b>${esc(a.titulo)}</b>${a.categoria && a.categoria !== "tema" ? ` <span style="color:#6b6f8f">· ${CAT[a.categoria]}</span>` : ""}${a.quien ? ` <span style="color:#6b6f8f">(${esc(a.quien)})</span>` : ""}${a.detalle ? `<br><span style="color:#3B3F6B">${esc(a.detalle)}</span>` : ""}`)) : vacio}
     ${h3("Cuidado pastoral")}${(pa.data || []).length ? ul((pa.data || []).map((x) => `${PASTORAL[x.tipo]?.[0] || ""} <b>${PASTORAL[x.tipo]?.[1] || ""}:</b> ${esc(x.texto)}`)) : vacio}
+    ${h3("Quién predica")}${predican.length ? ul(predican.map((e) => `${fmtLargo(e.fecha)}: <b>${esc(e.responsable || "Por confirmar")}</b> <span style="color:#6b6f8f">· ${esc(e.titulo)}</span>`)) : vacio}
     ${h3(`Para anunciar los domingos ${fmtCorto(dom1)} y ${fmtCorto(dom2)}`)}${anunciar.length ? ul(anunciar.map((e) => `<b>${esc(e.titulo)}</b> · ${fmtLargo(e.fecha)}${e.hora ? ", " + hhmm(e.hora) : ""}${e.lugar ? " · " + esc(e.lugar) : ""}${e.responsable ? ` <span style="color:#6b6f8f">(${esc(e.responsable)})</span>` : ""}`)) : vacio}
     ${proximos.length ? h3("Próximas 6 semanas") + ul(proximos.map((e) => `${fmtCorto(e.fecha)}${e.hora ? " " + hhmm(e.hora) : ""} · <b>${esc(e.titulo)}</b> <span style="color:#6b6f8f">${TIPO_EV[e.tipo] || ""}${e.responsable ? " · " + esc(e.responsable) : ""}</span>`)) : ""}
     ${h3(`Pendientes (${tareas.length})`)}${tareas.length ? ul(tareas.map((t) => `${esc(t.descripcion)}${t.responsables ? ` <span style="color:#6b6f8f">— ${esc(t.responsables)}</span>` : ""}${t.vence ? ` · <span style="color:${t.vence < hoyEc() ? "#C0392B" : "#F98513"}">${t.vence < hoyEc() ? "venció" : "vence"} ${fmtCorto(t.vence)}</span>` : ""}`)) : vacio}`;

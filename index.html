@@ -8022,6 +8022,7 @@ async function csAgenda() {
   const vencen = cs.d.tareas.filter((t) => !t.completado && !t.descartada_en && t.vence && t.vence <= hasta).sort((a, b) => (a.vence < b.vence ? -1 : 1));
   const wBrief = miercolesDe(reu.fecha), dom1 = sumarDias(wBrief, 4), dom2 = sumarDias(wBrief, 11);
   const anunciar = d.eventos.filter((e) => seAnuncia(e) && domingosAntes(e.fecha)[0] === dom1);
+  const predican = d.eventos.filter((e) => e.tipo === "predica" && (e.fecha === dom1 || e.fecha === dom2));
   const abiertas = cs.d.tareas.filter((t) => !t.completado && !t.descartada_en);
   const pastoral = (d.pastoral || []).filter((x) => x.reunion_fecha === reu.fecha);
   const enviado = reu.resumen_enviado_en;
@@ -8108,7 +8109,7 @@ async function csAgenda() {
     </div>
     <div>
       <div class="tb-panel cs-add"><h3 style="margin-bottom:8px">Invitación (brief)</h3>
-        <div class="hint">Les llega a los invitados: dónde y a qué hora, el párrafo de la semana, la palabra para el Consejo, los temas, el cuidado pastoral, lo que hay que anunciar y los pendientes.</div>
+        <div class="hint">Les llega a los invitados: dónde y a qué hora, el párrafo de la semana, la palabra para el Consejo, los temas, el cuidado pastoral, quién predica, lo que hay que anunciar y los pendientes.</div>
         <button class="btn-sec" id="ag-vista" style="width:100%">Ver cómo queda el correo</button>
         <button class="btn-sec" id="ag-prueba" style="width:100%;margin-top:8px">Enviarme un correo de prueba</button><div class="ok" id="ag-cmsg"></div>
         <div class="tb-ph" style="margin:16px 0 4px"><h4>Horario habitual</h4><button class="link" id="ag-ec">${ag.editaCfg ? "Cerrar" : "Cambiar"}</button></div>
@@ -8124,7 +8125,8 @@ async function csAgenda() {
         ${vencen.map((t) => `<div class="li"><div><b>${esc(t.descripcion)}</b><div class="muted">${t.responsables ? esc(t.responsables) + " · " : ""}<span class="${t.vence < hoy ? "err" : ""}">${t.vence < hoy ? "venció" : "vence"} ${fmtCorta.format(fromYmd(t.vence))}</span></div></div></div>`).join("")
           || '<div class="muted">Ninguno vence antes de la reunión. Pon «Vence» al crear un pendiente.</div>'}</div>
       <div class="tb-panel"><h3 style="margin-bottom:8px">Del calendario</h3>
-        <h4>Para anunciar los domingos ${fmtCorta.format(fromYmd(dom1))} y ${fmtCorta.format(fromYmd(dom2))}</h4>${anunciar.map((e) => `<div class="li"><span><b>${esc(e.titulo)}</b></span><span class="muted">${fmtCorta.format(fromYmd(e.fecha))}</span></div>`).join("") || '<div class="muted">Nada para anunciar esa semana.</div>'}
+        <h4>Quién predica</h4>${predican.map((e) => `<div class="li"><span><b>${esc(e.responsable || "Por confirmar")}</b> <span class="muted">· ${esc(e.titulo)}</span></span><span class="muted">${fmtCorta.format(fromYmd(e.fecha))}</span></div>`).join("") || '<div class="muted">No hay prédicas agendadas esos domingos.</div>'}
+        <h4 style="margin-top:10px">Para anunciar los domingos ${fmtCorta.format(fromYmd(dom1))} y ${fmtCorta.format(fromYmd(dom2))}</h4>${anunciar.map((e) => `<div class="li"><span><b>${esc(e.titulo)}</b></span><span class="muted">${fmtCorta.format(fromYmd(e.fecha))}</span></div>`).join("") || '<div class="muted">Nada para anunciar esa semana.</div>'}
         <h4 style="margin-top:10px">Próximas semanas</h4>
         ${d.eventos.filter((e) => e.fecha <= sumarDias(hoy, 42)).map((e) => `<div class="li"><span><span class="cal-pt t-${e.tipo}"></span>${esc(e.titulo)}${e.responsable ? ` <span class="muted">· ${esc(e.responsable)}</span>` : ""}</span><span class="muted">${fmtCorta.format(fromYmd(e.fecha))}</span></div>`).join("") || '<div class="muted">Nada agendado.</div>'}
         <button class="link" id="ag-cal" style="margin-top:10px">Abrir el calendario →</button></div>
@@ -8835,10 +8837,11 @@ function fechaEnvio(evFecha, cuando, otra, enMiercoles) {
   if (enMiercoles) while (fromYmd(f).getDay() !== 3) f = sumarDias(f, -1);
   return f;
 }
-const claseDe = (cuando) => (cuando === "miercoles2" || cuando === "1s" || cuando === "2s" ? "anunciar" : cuando.startsWith("p") ? "planificar" : "otro");
-// Las prédicas no son eventos: nunca se anuncian (ni recordatorio «para anunciar» ni en la lista del brief)
+// Las prédicas no son eventos: nunca se anuncian. Su recordatorio es un aviso al Consejo de quién predica (clase «otro»).
+const claseDe = (cuando, tipo) => (cuando === "miercoles2" || cuando === "1s" || cuando === "2s" ? (tipo === "predica" ? "otro" : "anunciar") : cuando.startsWith("p") ? "planificar" : "otro");
 const seAnuncia = (e) => e?.tipo !== "predica";
-const cuandoOpc = (tipo) => (tipo === "predica" ? CAL_CUANDO.filter(([k]) => claseDe(k) !== "anunciar") : CAL_CUANDO);
+const cuandoOpc = (tipo) => (tipo === "predica" ? CAL_CUANDO.map(([k, t]) => [k, k === "miercoles2" ? "Quién predica: el miércoles antes de los 2 domingos" : t]) : CAL_CUANDO);
+const claseTexto = (r, tipo) => (tipo === "predica" && r.clase !== "planificar" ? "Quién predica" : r.clase === "anunciar" ? "Anunciar" : r.clase === "planificar" ? "Planificar" : "Recordatorio");
 const destTexto = (r) => [...(r.destinos || []).map((d) => d.startsWith("min:") ? "Líderes de " + (MIN_NOMBRE[d.slice(4)] || d.slice(4)) : (Object.fromEntries(CAL_DEST)[d] || d)),
   ...(r.personasNombres || []), ...((r.personas || []).length && !(r.personasNombres || []).length ? [`${r.personas.length} persona(s)`] : [])].join(", ") || "nadie";
 
@@ -8917,7 +8920,7 @@ function pintarProximos() {
     lado.innerHTML = `<h3 style="margin-bottom:12px">Próximos</h3>
       ${prox.map(filaEvento).join("") || '<div class="muted">No hay nada agendado. Toca «+ Nuevo» o un día del calendario.</div>'}
       <h4 style="margin-top:22px">Correos que van a salir</h4>
-      ${salen.map((r) => `<div class="li cal-li" data-ev="${r.evento_id}"><div><b>${esc(ev.get(r.evento_id)?.titulo || "")}</b><div class="muted">${capi(fmtCalLargo.format(fromYmd(r.envio)))} · ${r.clase === "anunciar" ? "Anunciar" : r.clase === "planificar" ? "Planificar" : "Recordatorio"} · ${esc(destTexto(r))}</div></div></div>`).join("") || '<div class="muted">Ninguno programado.</div>'}`;
+      ${salen.map((r) => `<div class="li cal-li" data-ev="${r.evento_id}"><div><b>${esc(ev.get(r.evento_id)?.titulo || "")}</b><div class="muted">${capi(fmtCalLargo.format(fromYmd(r.envio)))} · ${claseTexto(r, ev.get(r.evento_id)?.tipo)} · ${esc(destTexto(r))}</div></div></div>`).join("") || '<div class="muted">Ninguno programado.</div>'}`;
   }
   lado.querySelectorAll("[data-ev]").forEach((b) => b.addEventListener("click", () => abrirEvento(+b.dataset.ev)));
 }
@@ -8956,7 +8959,8 @@ function pintarEditorEvento() {
       ${r.cuando === "fecha" ? `<input type="date" data-k="otra" value="${esc(r.otra || "")}">` : ""}
       ${["1s", "2s", "p4", "p6", "p8", "p12"].includes(r.cuando) ? `<label class="chk-l"><input type="checkbox" data-k="enMiercoles" ${r.enMiercoles ? "checked" : ""}> Que salga el miércoles en la mañana</label>` : ""}
       <div class="cal-sale ${envio && envio < hoy ? "err" : ""}">${envio ? `✉ Sale el <b>${largo(envio)}</b>, 7:00${envio < hoy ? " (esa fecha ya pasó: saldrá mañana a las 7:00)" : ""}` : "Elige la fecha del evento"}
-        ${r.cuando === "miercoles2" && d1 ? `<br><span class="muted">Para anunciarlo los domingos ${fmtCorta.format(fromYmd(d1))} y ${fmtCorta.format(fromYmd(d2))}.</span>` : ""}</div>
+        ${ed.tipo === "predica" ? (claseDe(r.cuando, "predica") === "otro" ? `<br><span class="muted">Le avisa quién predica. No es un anuncio.</span>` : "")
+          : r.cuando === "miercoles2" && d1 ? `<br><span class="muted">Para anunciarlo los domingos ${fmtCorta.format(fromYmd(d1))} y ${fmtCorta.format(fromYmd(d2))}.</span>` : ""}</div>
       <label>¿A quién?</label>
       <div class="cal-chips">${CAL_DEST.map(([k, t]) => `<button type="button" class="cal-chip ${r.destinos.includes(k) ? "on" : ""}" data-dest="${k}">${t}</button>`).join("")}</div>
       <div class="cal-chips" style="margin-top:6px">${MIN_ROLES.map(([c, t]) => `<button type="button" class="cal-chip ${r.destinos.includes("min:" + c) ? "on" : ""}" data-dest="min:${c}">Líderes de ${esc(t)}</button>`).join("")}</div>
@@ -8974,7 +8978,7 @@ function pintarEditorEvento() {
     <label id="ce-r-l">${ed.tipo === "predica" ? "Quién predica" : "Responsable"}</label><input id="ce-r" value="${esc(ed.responsable || "")}" autocomplete="off">
     <label>Descripción</label><textarea id="ce-d" rows="3">${esc(ed.descripcion || "")}</textarea>
     <h4 style="margin-top:20px">Recordatorios por correo</h4>
-    ${guardados.map((r) => `<div class="li"><div><b>${capi(fmtCalLargo.format(fromYmd(r.envio)))}</b> · ${r.clase === "anunciar" ? "Anunciar" : r.clase === "planificar" ? "Planificar" : "Recordatorio"}
+    ${guardados.map((r) => `<div class="li"><div><b>${capi(fmtCalLargo.format(fromYmd(r.envio)))}</b> · ${claseTexto(r, ed.tipo)}
         <div class="muted">${esc(destTexto(r))}${r.mensaje ? " · «" + esc(r.mensaje.slice(0, 60)) + "»" : ""}</div>
         <div class="muted ${r.error ? "err" : ""}">${r.enviado_en ? `✓ Enviado ${fmtCorta.format(new Date(r.enviado_en))} a ${r.enviados || 0}` : "Por salir"}${r.error ? " · " + esc(r.error) : ""}</div></div>
       <div class="row-btns">${r.enviado_en ? "" : `<button class="btn-sec mini" data-rs="${r.id}">Enviar ya</button>`}<button class="x" data-rx="${r.id}" aria-label="Borrar">×</button></div></div>`).join("")}
@@ -8990,22 +8994,22 @@ function pintarEditorEvento() {
     if (pred) {   // llena la hora y el lugar de siempre si están vacíos; se pueden cambiar
       if (!h.value) { h.value = PREDICA_HORA; h.dataset.auto = "1"; }
       if (!l.value.trim()) { l.value = PREDICA_LUGAR; l.dataset.auto = "1"; }
-      if (ed.recsNuevos.some((r) => claseDe(r.cuando) === "anunciar")) {   // una prédica no se anuncia: quita los «para anunciar»
-        const auto = { h: h.dataset.auto, l: l.dataset.auto };
-        leerEditor(); ed.recsNuevos = ed.recsNuevos.filter((r) => claseDe(r.cuando) !== "anunciar"); pintarEditorEvento();
-        if (auto.h) $("ce-h").dataset.auto = "1"; if (auto.l) $("ce-l").dataset.auto = "1";
-      }
     } else {      // si deja de ser prédica, quita solo lo que se llenó solo y nadie cambió
       if (h.dataset.auto && h.value === PREDICA_HORA) h.value = "";
       if (l.dataset.auto && l.value === PREDICA_LUGAR) l.value = "";
       delete h.dataset.auto; delete l.dataset.auto;
+    }
+    if (ed.recsNuevos.length) {   // los recordatorios nuevos cambian de nombre (prédica: «Quién predica»)
+      const auto = { h: $("ce-h").dataset.auto, l: $("ce-l").dataset.auto };
+      leerEditor(); pintarEditorEvento();
+      if (auto.h) $("ce-h").dataset.auto = "1"; if (auto.l) $("ce-l").dataset.auto = "1";
     }
   });
   ["ce-h", "ce-l"].forEach((k) => $(k).addEventListener("input", () => delete $(k).dataset.auto));
   $("ce-f").addEventListener("change", () => { leerEditor(); pintarEditorEvento(); });
   $("ce-rec").addEventListener("click", () => {
     leerEditor();
-    ed.recsNuevos.push({ cuando: ed.tipo === "predica" || ed.recsNuevos.length || guardados.length ? "p4" : "miercoles2", destinos: ["consejo", ...(ed.ministerio ? ["min:" + ed.ministerio] : [])], personas: [], personasNombres: [], mensaje: "", otra: "", enMiercoles: true });
+    ed.recsNuevos.push({ cuando: ed.recsNuevos.length || guardados.length ? "p4" : "miercoles2", destinos: ["consejo", ...(ed.ministerio ? ["min:" + ed.ministerio] : [])], personas: [], personasNombres: [], mensaje: "", otra: "", enMiercoles: true });
     pintarEditorEvento();
   });
   // Recordatorios nuevos
@@ -9081,12 +9085,10 @@ function pintarEditorEvento() {
                     : sb.from("cal_eventos").insert({ ...row, creado_por_nombre: ctx.nombreCompleto }).select("id").single();
     const { data, error } = await q;
     if (error) { $("ce-ok").disabled = false; return (msg.textContent = error.message); }
-    if (ed.tipo === "predica") {   // una prédica no se anuncia: fuera los «para anunciar» nuevos y los que no han salido
-      ed.recsNuevos = ed.recsNuevos.filter((r) => claseDe(r.cuando) !== "anunciar");
-      if (ed.id) await sb.from("cal_recordatorios").delete().eq("evento_id", ed.id).eq("clase", "anunciar").is("enviado_en", null);
-    }
+    if (ed.tipo === "predica" && ed.id)   // una prédica no se anuncia: los «para anunciar» que no han salido pasan a ser avisos de quién predica
+      await sb.from("cal_recordatorios").update({ clase: "otro" }).eq("evento_id", ed.id).eq("clase", "anunciar").is("enviado_en", null);
     if (ed.recsNuevos.length) {
-      const { error: e2 } = await sb.from("cal_recordatorios").insert(ed.recsNuevos.map((r) => ({ evento_id: data.id, clase: claseDe(r.cuando), cuando: r.cuando,
+      const { error: e2 } = await sb.from("cal_recordatorios").insert(ed.recsNuevos.map((r) => ({ evento_id: data.id, clase: claseDe(r.cuando, ed.tipo), cuando: r.cuando,
         envio: fechaEnvio(ed.fecha, r.cuando, r.otra, r.enMiercoles), destinos: r.destinos, personas: r.personas, mensaje: r.mensaje.trim() || null })));
       if (e2) { $("ce-ok").disabled = false; return (msg.textContent = "Se guardó el evento, pero no los recordatorios: " + e2.message); }
     }
@@ -9605,7 +9607,7 @@ async function editarCenso(x, sel = 0, draft) {
 // ===================================================================
 // AVISOS: notificaciones al teléfono + campana dentro de la app
 // ===================================================================
-const VERSION_APP = "30-dic · v46";
+const VERSION_APP = "30-dic · v47";
 const FUNCION_AVISOS = "swift-action"; // Edge Function en Supabase (se muestra como «notificar»)
 const av = { lista: [], noLeidas: 0, timer: null };
 const IR_A = [["", "Página principal"], ["domingo", "Este domingo"], ["anfitriones", "Anfitriones"], ["bienvenida", "Bienvenida"], ["igho", "Mi IGHO"], ["kidz", "Kidz"], ["worship", "Arco Worship"], ["formacion", "Formación Cristiana"], ["stand", "Stand de información"]];
