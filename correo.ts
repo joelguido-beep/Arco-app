@@ -50,6 +50,8 @@ const domingosAntes = (f: string) => { let d = sumar(f, -1); while (dow(d) !== 0
 
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
 const TIPO_EV: Record<string, string> = { evento: "Evento", actividad: "Actividad", predica: "Prédica", reunion: "Reunión", otro: "Otro" };
+// Las prédicas no son eventos: nunca se anuncian
+const seAnuncia = (e: any) => e?.tipo !== "predica";
 
 // ---------- Plantilla ----------
 const plantilla = (titulo: string, cuerpo: string) => `<!doctype html><html><body style="margin:0;background:#F4F1EC;font-family:Arial,Helvetica,sans-serif;color:#111144">
@@ -113,6 +115,10 @@ async function enviarRecordatorio(id: number) {
   const { data: r } = await admin.from("cal_recordatorios").select("*, cal_eventos(*)").eq("id", id).maybeSingle();
   if (!r || !r.cal_eventos) throw new Error("Recordatorio no encontrado");
   const e = r.cal_eventos;
+  if (r.clase === "anunciar" && !seAnuncia(e)) {   // una prédica no se anuncia: no sale
+    await admin.from("cal_recordatorios").update({ enviado_en: new Date().toISOString(), enviados: 0, error: "Las prédicas no se anuncian" }).eq("id", id);
+    return 0;
+  }
   const etiqueta = r.clase === "anunciar" ? "Para anunciar" : r.clase === "planificar" ? "Para planificar" : "Recordatorio";
   const asunto = `${etiqueta}: ${e.titulo} · ${fmtCorto(e.fecha)}`;
   const [d1, d2] = domingosAntes(e.fecha);
@@ -193,7 +199,7 @@ async function armarBrief(reu: any) {
   const inv = invIds ? await nombreDe(invIds) : null;
   const invitados = inv ? [...inv.values()].sort() : null;
   const eventos = ev.data || [];
-  const anunciar = eventos.filter((e) => domingosAntes(e.fecha)[0] === dom1);
+  const anunciar = eventos.filter((e) => seAnuncia(e) && domingosAntes(e.fecha)[0] === dom1);
   const proximos = eventos.filter((e) => e.fecha <= sumar(w, 42));
   const tareas = (ta.data || []).sort((a, b) => (a.vence || "9999") < (b.vence || "9999") ? -1 : (a.vence || "9999") > (b.vence || "9999") ? 1 : (a.fecha < b.fecha ? 1 : -1));
   const tipo = reu.tipo || "Consejo";
