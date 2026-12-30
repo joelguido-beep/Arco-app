@@ -4806,6 +4806,8 @@ function crDescribir() {
 }
 
 // ---------- Página ----------
+// «Respuestas»: lo que cada persona envió por el enlace del censo (para revisar, corregir y aplicar)
+const CR_TABS = [["avance", "Avance"], ["respuestas", "Respuestas"], ["buscar", "Buscar"], ["sankey", "Diagramas"], ["personas", "Personas"]];
 async function abrirCensoRep(tab) {
   if (tab) cr.tab = tab;
   if (!Object.keys(cr.f).length) cr.f = { ...CR_FILTROS_VACIOS };
@@ -4813,8 +4815,9 @@ async function abrirCensoRep(tab) {
   if (!ctx.roles.has("admin")) cr.tab = "avance";
   const body = $("cr-body");
   if (cr.tab === "avance") return crAvance();
-  body.innerHTML = `<div class="tabs scroll" id="cr-tabs">${[["avance", "Avance"], ["buscar", "Buscar"], ["sankey", "Diagramas"], ["personas", "Personas"]].map(([k, t]) => `<button data-crt="${k}" class="${k === cr.tab ? "on" : ""}">${t}</button>`).join("")}</div><div id="cr-main"><div class="loading">Cargando…</div></div>`;
+  body.innerHTML = `<div class="tabs scroll" id="cr-tabs">${CR_TABS.map(([k, t]) => `<button data-crt="${k}" class="${k === cr.tab ? "on" : ""}">${t}</button>`).join("")}</div><div id="cr-main"><div class="loading">Cargando…</div></div>`;
   body.querySelectorAll("[data-crt]").forEach((b) => b.addEventListener("click", () => abrirCensoRep(b.dataset.crt)));
+  if (cr.tab === "respuestas") return adCenso(null, "cr-main");
   try { await cargarCensoDatos(); }
   catch (e) { $("cr-main").innerHTML = `<div class="soon">${esc(e.message)}</div>`; return; }
   ({ buscar: crBuscar, sankey: crSankey, personas: crPersonas })[cr.tab]();
@@ -4832,7 +4835,7 @@ const avTotal = (gs) => gs.reduce((t, g) => ({ total: t.total + g.total, listos:
 const avPct = (g) => (g.total ? (g.listos === g.total ? 100 : Math.min(99, Math.round((g.listos / g.total) * 100))) : 0);
 async function crAvance() {
   const body = $("cr-body"), admin = ctx.roles.has("admin");
-  body.innerHTML = `${admin ? `<div class="tabs scroll" id="cr-tabs">${[["avance", "Avance"], ["buscar", "Buscar"], ["sankey", "Diagramas"], ["personas", "Personas"]].map(([k, t]) => `<button data-crt="${k}" class="${k === "avance" ? "on" : ""}">${t}</button>`).join("")}</div>` : ""}<div id="cr-main"><div class="loading">Cargando…</div></div>`;
+  body.innerHTML = `${admin ? `<div class="tabs scroll" id="cr-tabs">${CR_TABS.map(([k, t]) => `<button data-crt="${k}" class="${k === "avance" ? "on" : ""}">${t}</button>`).join("")}</div>` : ""}<div id="cr-main"><div class="loading">Cargando…</div></div>`;
   body.querySelectorAll("[data-crt]").forEach((b) => b.addEventListener("click", () => abrirCensoRep(b.dataset.crt)));
   const m = $("cr-main");
   let d;
@@ -9433,12 +9436,15 @@ async function pintarCensoIgho() {
   $("cz-copiar").addEventListener("click", async () => { try { await navigator.clipboard.writeText(url); $("cz-copiar").textContent = "✓ Copiado"; } catch { prompt("Copia el enlace:", url); } });
 }
 
-// ---------- Administración → Censo ----------
-async function adCenso(verId) {
-  const body = $("ad-body");
+// ---------- Administración → Censo (y Censo → Respuestas) ----------
+let czAd = "ad-body"; // dónde se pinta: Administración (ad-body) o la página Censo (cr-main)
+async function adCenso(verId, cont = "ad-body") {
+  czAd = cont;
+  const body = $(czAd);
   body.innerHTML = '<div class="loading">Cargando…</div>';
   const [c, r] = await Promise.all([sb.from("censo_campanas").select("*").order("id", { ascending: false }).limit(1).maybeSingle(),
     sb.from("censo_respuestas").select("*").order("creado_en", { ascending: false }).limit(300)]);
+  if ($(czAd) !== body) return;
   if (c.error || r.error) { body.innerHTML = `<div class="soon">Falta ejecutar 19_censo_publico.sql en Supabase. ${esc((c.error || r.error).message)}</div>`; return; }
   const camp = c.data, rs = r.data || [];
   if (verId) { const x = rs.find((y) => y.id === verId); if (x) return revisarCenso(x); }
@@ -9447,21 +9453,22 @@ async function adCenso(verId) {
   const fila = (x) => { const d = x.datos || {}, y = d.yo || {};
     return `<div class="li"><div><b>${esc(y.nombres || "")} ${esc(y.apellidos || "")}</b>${y.persona_id ? "" : ' <span class="st">Nuevo/a</span>'}
       <div class="muted">${(d.familia || []).length ? (d.familia || []).map((m) => `${esc(m.nombres)} (${esc(nombreRel(m.relacion).toLowerCase())})`).join(", ") : "Sin familiares"} · ${fmtCorta.format(new Date(x.creado_en))}</div>
+      ${x.editado_por_nombre ? `<div class="muted">✏️ Corregida por ${esc(x.editado_por_nombre)}</div>` : ""}
       ${x.estado !== "pendiente" ? `<div class="muted">${x.estado === "aplicada" ? "✓ Aplicada" : "Descartada"} por ${esc(x.revisado_por_nombre || "")}</div>` : ""}</div>
-      ${x.estado === "pendiente" ? `<button class="btn-sec mini" data-rev="${x.id}">Revisar</button>` : ""}</div>`; };
+      <button class="btn-sec mini" data-rev="${x.id}">${x.estado === "pendiente" ? "Revisar" : "Ver"}</button></div>`; };
   body.innerHTML = `<div class="panel"><h4>Censo ${camp?.anio || ""} por enlace</h4>
       ${camp ? `<div class="cz-link">${esc(url)}</div>
         <div class="two"><button class="btn-sec" id="cz-copiar">Copiar enlace</button><button class="btn-sec" id="cz-abrir">${camp.abierta ? "Cerrar el censo" : "Abrir el censo"}</button></div>
         <div class="hint">${camp.abierta ? "Abierto: cualquiera con el enlace puede responder." : "Cerrado: el enlace no acepta respuestas."} También está en la página Censo.</div>` : ""}</div>
-    <div class="panel"><h4>Por revisar (${pend.length})</h4><div class="hint">Nada cambia en la base hasta que tocas «Aplicar».</div>${pend.map(fila).join("") || '<div class="muted">No hay respuestas nuevas.</div>'}</div>
+    <div class="panel"><h4>Por revisar (${pend.length})</h4><div class="hint">Toca «Revisar» para ver todo lo que respondió cada persona y corregirlo. Nada cambia en la base hasta que tocas «Aplicar».</div>${pend.map(fila).join("") || '<div class="muted">No hay respuestas nuevas.</div>'}</div>
     ${hechas.length ? `<div class="panel"><h4>Revisadas (${hechas.length})</h4>${hechas.slice(0, 30).map(fila).join("")}</div>` : ""}`;
   $("cz-copiar")?.addEventListener("click", async () => { try { await navigator.clipboard.writeText(url); $("cz-copiar").textContent = "✓ Copiado"; } catch { prompt("Copia el enlace:", url); } });
-  $("cz-abrir")?.addEventListener("click", async () => { const { error } = await sb.rpc("censo_abrir_cerrar", { p_abierta: !camp.abierta }); if (error) return alert(error.message); adCenso(); });
+  $("cz-abrir")?.addEventListener("click", async () => { const { error } = await sb.rpc("censo_abrir_cerrar", { p_abierta: !camp.abierta }); if (error) return alert(error.message); adCenso(null, czAd); });
   body.querySelectorAll("[data-rev]").forEach((b) => b.addEventListener("click", () => revisarCenso(rs.find((x) => x.id === +b.dataset.rev))));
 }
 
 async function revisarCenso(x) {
-  const body = $("ad-body"), d = structuredClone(x.datos || {});
+  const body = $(czAd), d = structuredClone(x.datos || {}), pend = x.estado === "pendiente";
   d.familia = d.familia || [];
   const todos = [d.yo, ...d.familia];
   const ids = todos.map((p) => p.persona_id).filter(Boolean);
@@ -9490,15 +9497,20 @@ async function revisarCenso(x) {
       ${p.dos_ighos && p.igho_sirve_id ? `<div class="cz-dif">Está en dos IGHO: asiste al de arriba y sirve en <b>${esc(ighoN.get(p.igho_sirve_id) || "")} (${p.igho_sirve_rol === "lider" ? "líder" : "apoyo"})</b></div>` : ""}
       ${(p.ministerios || []).length ? `<div class="cz-dif">Sirve en: <b>${p.ministerios.map((m) => `${esc(minN.get(String(m.id)) || m.id)} (${(ROL_MIN.find(([k]) => k === m.rol) || ROL_MIN[0])[1].toLowerCase()}${m.detalle ? " · " + esc(m.detalle) : ""})`).join(", ")}</b></div>` : p.sin_ministerio ? `<div class="cz-dif">No sirve en un ministerio</div>` : ""}
       ${(p.ministerios_quita || []).length ? `<div class="cz-dif">Ya no sirve en: <b>${p.ministerios_quita.map((id) => esc(minN.get(String(id)) || id)).join(", ")}</b></div>` : ""}
-      ${!a ? `<div class="hint" style="margin-top:8px">¿Ya está en la base con otro nombre? Únela:</div>
+      ${!pend ? "" : !a ? `<div class="hint" style="margin-top:8px">¿Ya está en la base con otro nombre? Únela:</div>
         <input data-une="${i}" placeholder="Buscar en la base" autocomplete="off"><div id="cz-une-${i}"></div>` : `<button class="link" data-sepa="${i}" style="margin-top:6px">No es la misma persona (crear nueva)</button>`}</div>`;
   };
-  body.innerHTML = `<div class="panel"><h4>Respuesta del censo</h4><div class="hint">Enviada ${fmtCorta.format(new Date(x.creado_en))}${d.direccion ? ` · Dirección: ${esc(d.direccion)}` : ""}. Revisa y toca «Aplicar».
-      Lo que esté en amarillo reemplaza lo que hay en la base.</div>
+  const estado = x.estado === "aplicada" ? `Se aplicó a la base${x.revisado_en ? " el " + fmtCorta.format(new Date(x.revisado_en)) : ""}${x.revisado_por_nombre ? " (" + esc(x.revisado_por_nombre) + ")" : ""}. Para corregir a alguien ahora, búscalo en Censo → Personas y toca «Editar».`
+    : x.estado === "descartada" ? `Se descartó${x.revisado_por_nombre ? " (" + esc(x.revisado_por_nombre) + ")" : ""}. No cambió nada en la base.` : "";
+  body.innerHTML = `<div class="panel"><h4>Respuesta del censo</h4><div class="hint">Enviada ${fmtCorta.format(new Date(x.creado_en))}${d.direccion ? ` · Dirección: ${esc(d.direccion)}` : ""}.
+      ${pend ? "Revisa y toca «Aplicar». Si algo está mal, toca «Corregir respuesta». Lo que esté en amarillo reemplaza lo que hay en la base." : estado}</div>
+      ${x.editado_por_nombre ? `<div class="hint">✏️ Corregida por ${esc(x.editado_por_nombre)}${x.editado_en ? " el " + fmtCorta.format(new Date(x.editado_en)) : ""}.</div>` : ""}
       ${todos.map(tarjeta).join("")}</div>
-    <button class="btn-primary" id="cz-apl">Aplicar a la base</button>
-    <button class="btn-sec danger" id="cz-desc" style="width:100%">Descartar (duplicada o de prueba)</button>
+    ${pend ? `<button class="btn-primary" id="cz-apl">Aplicar a la base</button>
+    <button class="btn-sec" id="cz-edit" style="width:100%">✏️ Corregir respuesta</button>
+    <button class="btn-sec danger" id="cz-desc" style="width:100%">Descartar (duplicada o de prueba)</button>` : ""}
     <button class="btn-sec" id="cz-volver" style="width:100%">← Volver</button><div class="ok err" id="cz-msg"></div>`;
+  window.scrollTo({ top: 0 });
   const persona = (i) => (i === 0 ? d.yo : d.familia[i - 1]);
   body.querySelectorAll("[data-sepa]").forEach((b) => b.addEventListener("click", () => { persona(+b.dataset.sepa).persona_id = null; x.datos = d; revisarCenso(x); }));
   body.querySelectorAll("[data-une]").forEach((inp) => { let t; inp.addEventListener("input", () => { clearTimeout(t); t = setTimeout(async () => {
@@ -9507,10 +9519,12 @@ async function revisarCenso(x) {
     cont.innerHTML = (data || []).map((p) => `<div class="li"><div><b>${esc(p.nombre)}</b><div class="muted">${p.igho ? "IGHO " + esc(p.igho) : "Sin IGHO"}</div></div><button class="btn-sec mini" data-pick="${p.id}">Es esta</button></div>`).join("") || '<div class="muted">Nadie coincide.</div>';
     cont.querySelectorAll("[data-pick]").forEach((b) => b.addEventListener("click", () => { persona(+inp.dataset.une).persona_id = b.dataset.pick; x.datos = d; revisarCenso(x); }));
   }, 300); }); });
-  $("cz-volver").addEventListener("click", () => adCenso());
+  $("cz-volver").addEventListener("click", () => adCenso(null, czAd));
+  if (!pend) return;
+  $("cz-edit").addEventListener("click", () => { x.datos = d; editarCenso(x); });
   $("cz-desc").addEventListener("click", async () => {
     if (!confirm("¿Descartar esta respuesta? No cambia nada en la base.")) return;
-    const { error } = await sb.rpc("censo_descartar", { p_id: x.id, p_quien: ctx.nombreCompleto }); if (error) return alert(error.message); adCenso();
+    const { error } = await sb.rpc("censo_descartar", { p_id: x.id, p_quien: ctx.nombreCompleto }); if (error) return alert(error.message); adCenso(null, czAd);
   });
   $("cz-apl").addEventListener("click", async () => {
     $("cz-apl").disabled = true;
@@ -9518,14 +9532,80 @@ async function revisarCenso(x) {
     $("cz-apl").disabled = false;
     if (error) return ($("cz-msg").textContent = "No se pudo aplicar: " + error.message);
     alert(`✓ Aplicado.${data?.nuevas ? ` Se agregaron ${data.nuevas} persona(s) nueva(s).` : ""}`);
-    adCenso();
+    adCenso(null, czAd);
+  });
+}
+
+// ✏️ Corregir una respuesta que sigue por revisar (48_censo_editar.sql). Usa el mismo formulario del censo.
+// Lo que la persona envió queda guardado aparte (datos_original) la primera vez que se corrige.
+const czEd = { info: null };
+async function editarCenso(x, sel = 0, draft) {
+  const body = $(czAd);
+  if (!czEd.info) {
+    body.innerHTML = '<div class="loading">Cargando…</div>';
+    const [ig, mi, cu] = await Promise.all([sb.from("igho").select("id, nombre").eq("activo", true).order("nombre"),
+      sb.from("ministerios").select("id, nombre, codigo").neq("codigo", "apoyo_igho").order("nombre"), sb.from("cursos").select("id, nombre").order("orden")]);
+    const err = ig.error || mi.error || cu.error;
+    if (err) { body.innerHTML = `<div class="soon">${esc(err.message)}</div>`; return; }
+    czEd.info = { ighos: ig.data || [], ministerios: mi.data || [], cursos: cu.data || [] };
+  }
+  // El formulario del censo público usa cz.info y cz.yo; aquí se llenan con la respuesta que se corrige
+  if ($("cz-body")) $("cz-body").innerHTML = "";
+  const antes = (p) => ({ ...p, _min0: [...new Set([...(p.ministerios || []).map((m) => String(m.id)), ...(p.ministerios_quita || []).map(String)])] });
+  const d = draft || { ...structuredClone(x.datos || {}) };
+  if (!draft) { d.yo = antes(d.yo || {}); d.familia = (d.familia || []).map(antes); }
+  cz.info = czEd.info; cz.yo = d.yo;
+  const todos = [d.yo, ...d.familia], p = todos[sel] || d.yo, yo = sel === 0, pre = yo ? "cy-" : "cf-";
+  body.innerHTML = `<div class="panel"><h4>Corregir respuesta del censo</h4>
+      <div class="hint">Elige a quién corregir. Los cambios se guardan en la respuesta; la base cambia solo cuando tocas «Aplicar».</div>
+      <div class="cr-presets">${todos.map((m, i) => `<button class="btn-sec mini ${i === sel ? "ok-ver" : ""}" data-czp="${i}">${i === sel ? "● " : ""}${esc((m.nombres || "Sin nombre").split(" ")[0])}${i === 0 ? " (responde)" : ` (${esc(nombreRel(m.relacion).toLowerCase())})`}</button>`).join("")}
+        <button class="btn-sec mini" id="cze-add">+ Familiar</button></div></div>
+    <div class="panel"><h4>${esc(p.nombres || "")} ${esc(p.apellidos || "")}</h4>
+      ${yo ? "" : `<label>¿Qué es de ${esc((d.yo.nombres || "quien responde").split(" ")[0])}?</label><select id="cf-rel">${opciones(RELACION, p.relacion)}</select>
+        <label class="check" style="margin:12px 0"><input type="checkbox" id="cf-vive" ${p.vive_conmigo ? "checked" : ""}> Vive con ${esc((d.yo.nombres || "quien responde").split(" ")[0])}</label>`}
+      ${p.persona_id ? `<div class="hint">Ya está en la base. Corrige lo que respondió.</div>` : `<div class="hint">Persona nueva (todavía no está en la base).</div>`}
+      ${camposPersona(p, pre, true)}
+      ${yo ? `<label>Dirección de la casa</label><input id="cy-dir" value="${esc(d.direccion || "")}">` : `<button class="btn-sec danger" id="cze-quitar" style="width:100%;margin-top:12px">Quitar a este familiar de la respuesta</button>`}
+    </div>
+    <button class="btn-primary" id="cze-ok">Guardar corrección</button>
+    <button class="btn-sec" id="cze-cancel" style="width:100%">Cancelar</button><div class="ok err" id="cze-msg"></div>`;
+  window.scrollTo({ top: 0 });
+  hookSegSimple(pre + "b"); hookServicio(pre);
+  // Lee el formulario abierto; devuelve el error o ""
+  const leer = () => {
+    const q = leerPersona(pre, p);
+    if (!q.nombres) return "Escribe los nombres.";
+    if ($(pre + "t").value.trim() && q.telefono.length !== 10) return "El celular debe tener 10 dígitos (09…).";
+    if (!yo) { q.relacion = $("cf-rel").value; q.vive_conmigo = $("cf-vive").checked; }
+    if (yo) { cz.yo = q; d.direccion = $("cy-dir").value.trim(); }
+    const f = faltaDosIghos(pre, q); if (f) return f;
+    if (yo) d.yo = q; else d.familia[sel - 1] = q;
+    return "";
+  };
+  const ir = (i) => { const e = leer(); if (e) return ($("cze-msg").textContent = e); editarCenso(x, i, d); };
+  body.querySelectorAll("[data-czp]").forEach((b) => b.addEventListener("click", () => ir(+b.dataset.czp)));
+  $("cze-add").addEventListener("click", () => { const e = leer(); if (e) return ($("cze-msg").textContent = e); d.familia.push({ relacion: "hijo", vive_conmigo: true, nombres: "", apellidos: "", persona_id: null }); editarCenso(x, d.familia.length, d); });
+  $("cze-quitar")?.addEventListener("click", () => { if (!confirm(`¿Quitar a ${p.nombres || "este familiar"} de esta respuesta?`)) return; d.familia.splice(sel - 1, 1); editarCenso(x, 0, d); });
+  $("cze-cancel").addEventListener("click", () => revisarCenso(x));
+  $("cze-ok").addEventListener("click", async () => {
+    const e = leer(); if (e) return ($("cze-msg").textContent = e);
+    const falta = [d.yo, ...d.familia].findIndex((m) => !m.nombres);
+    if (falta >= 0) return ($("cze-msg").textContent = "Hay un familiar sin nombre. Escríbelo o quítalo.");
+    const limpia = (m) => { const o = { ...m }; delete o._min0; delete o._base; delete o._nombre; delete o.tel_fin; delete o._nuevo; return o; };
+    const datos = { ...d, yo: limpia(d.yo), familia: d.familia.map(limpia) };
+    $("cze-ok").disabled = true;
+    const { error } = await sb.rpc("censo_editar", { p_id: x.id, p_datos: datos, p_quien: ctx.nombreCompleto });
+    if ($("cze-ok")) $("cze-ok").disabled = false;
+    if (error) return ($("cze-msg").textContent = "No se pudo guardar: " + error.message + (/censo_editar/.test(error.message) ? " (falta ejecutar 48_censo_editar.sql)" : ""));
+    Object.assign(x, { datos, editado_por_nombre: ctx.nombreCompleto, editado_en: new Date().toISOString() });
+    revisarCenso(x);
   });
 }
 
 // ===================================================================
 // AVISOS: notificaciones al teléfono + campana dentro de la app
 // ===================================================================
-const VERSION_APP = "30-dic · v45";
+const VERSION_APP = "30-dic · v46";
 const FUNCION_AVISOS = "swift-action"; // Edge Function en Supabase (se muestra como «notificar»)
 const av = { lista: [], noLeidas: 0, timer: null };
 const IR_A = [["", "Página principal"], ["domingo", "Este domingo"], ["anfitriones", "Anfitriones"], ["bienvenida", "Bienvenida"], ["igho", "Mi IGHO"], ["kidz", "Kidz"], ["worship", "Arco Worship"], ["formacion", "Formación Cristiana"], ["stand", "Stand de información"]];
