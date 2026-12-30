@@ -9104,6 +9104,8 @@ async function abrirCensoPublico() {
   pintarCensoPublico();
 }
 
+const DOMINGO_OPC = [["", "—"], ["rios", "Arco Ríos"], ["sur", "Arco Sur"], ["center", "Arco Center"], ["lagos", "Arco Lagos"], ["otra", "Otra iglesia"], ["ninguna", "No asisto el domingo"]];
+const nombreDomingo = (v, otra) => (v === "ninguna" ? "No asiste el domingo" : ((DOMINGO_OPC.find(([k]) => k && k === v) || [, ""])[1]) + (v === "otra" && otra ? ` (${otra})` : ""));
 // Rol en el IGHO y ministerios donde sirve (solo datos: no dan acceso a la app)
 const esChico = (f) => !!f && edadDe(f) < 12;
 function camposServicio(p, pre) {
@@ -9123,6 +9125,7 @@ function camposServicio(p, pre) {
 function hookServicio(pre) {
   const caja = $(pre + "srv"); if (!caja) return;
   hookSegSimple(pre + "ir");
+  $(pre + "dom").addEventListener("change", () => $(pre + "domx").classList.toggle("hidden", $(pre + "dom").value !== "otra"));
   const no = caja.querySelector("[data-min-no]"), marcas = [...caja.querySelectorAll("[data-min]")];
   const pinta = () => marcas.forEach((c) => caja.querySelector(`[data-min-de="${c.dataset.min}"]`).classList.toggle("hidden", !c.checked));
   marcas.forEach((c) => c.addEventListener("change", () => { if (c.checked) no.checked = false; pinta(); }));
@@ -9155,6 +9158,8 @@ function camposPersona(p, pre, conIgho) {
       <div><label>Tiempo en Arco</label><select id="${pre}ta">${opciones(TIEMPO_OPC, p.tiempo_en_arco || "")}</select></div></div>` : ""}
     <label>¿Bautizado/a?</label>
     <div class="seg" id="${pre}b">${[["si", "Sí"], ["no", "No"]].map(([v, l]) => `<button type="button" data-v="${v}" class="${p.bautizado === v ? "on" : ""}">${l}</button>`).join("")}</div>
+    <label>${pre === "cy-" ? "¿Dónde asistes el domingo?" : "¿Dónde asiste el domingo?"}</label><select id="${pre}dom">${opciones(pre === "cy-" ? DOMINGO_OPC : DOMINGO_OPC.map(([k, t]) => [k, k === "ninguna" ? "No asiste el domingo" : t]), p.iglesia_domingo || "")}</select>
+    <div id="${pre}domx" class="${p.iglesia_domingo === "otra" ? "" : "hidden"}"><label>¿Qué iglesia?</label><input id="${pre}domo" maxlength="80" autocomplete="off" value="${esc(p.iglesia_domingo_otra || "")}"></div>
     ${conIgho ? `<label>Iglesia de hogar (IGHO)</label><select id="${pre}ig">${opciones(ighos, p.igho_id || "")}</select>` : ""}
     ${camposServicio(p, pre)}
     ${pre === "cy-" ? `<label>Clases de Formación Cristiana que ya tomaste</label>
@@ -9170,6 +9175,7 @@ function leerPersona(pre, base) {
   if ($(pre + "ta")) p.tiempo_en_arco = v("ta");
   if ($(pre + "ig")) p.igho_id = v("ig");
   if (pre === "cy-") p.cursos = [...document.querySelectorAll("[data-cz-curso]")].filter((c) => c.checked).map((c) => c.dataset.czCurso);
+  p.iglesia_domingo = v("dom"); p.iglesia_domingo_otra = p.iglesia_domingo === "otra" ? v("domo") : "";
   leerServicio(pre, p);
   return p;
 }
@@ -9370,7 +9376,7 @@ async function revisarCenso(x) {
   const todos = [d.yo, ...d.familia];
   const ids = todos.map((p) => p.persona_id).filter(Boolean);
   const [pe, ig, cu, mi] = await Promise.all([
-    ids.length ? sb.from("personas").select("id, nombres, apellidos, telefono, fecha_nacimiento, sexo, estado_civil, bautizado, igho_id, igho_rol").in("id", ids) : Promise.resolve({ data: [] }),
+    ids.length ? sb.from("personas").select("id, nombres, apellidos, telefono, fecha_nacimiento, sexo, estado_civil, bautizado, igho_id, igho_rol, iglesia_domingo, iglesia_domingo_otra").in("id", ids) : Promise.resolve({ data: [] }),
     sb.from("igho").select("id, nombre"), sb.from("cursos").select("id, nombre"), sb.from("ministerios").select("id, nombre")]);
   const actual = new Map((pe.data || []).map((p) => [p.id, p])), ighoN = new Map((ig.data || []).map((g) => [g.id, g.nombre])), cursoN = new Map((cu.data || []).map((c) => [String(c.id), c.nombre])), minN = new Map((mi.data || []).map((m) => [String(m.id), m.nombre]));
   const rolI = (v) => (IG_ROLES.find(([k]) => k === (v || "asistente")) || [, ""])[1];
@@ -9379,12 +9385,13 @@ async function revisarCenso(x) {
   const campos = (p) => [
     ["Celular", p.telefono, "telefono"], ["Nacimiento", p.fecha_nacimiento ? fmtCorta.format(fromYmd(p.fecha_nacimiento)) : "", "fecha_nacimiento", (v) => v ? fmtCorta.format(fromYmd(v)) : ""],
     ["Sexo", p.sexo, "sexo"], ["Estado civil", civil(p.estado_civil), "estado_civil", civil], ["Bautizado/a", bau(p.bautizado), "bautizado", bau],
+    ["Domingo", p.iglesia_domingo ? nombreDomingo(p.iglesia_domingo, p.iglesia_domingo_otra) : "", "iglesia_domingo", (v, a) => (v ? nombreDomingo(v, a.iglesia_domingo_otra) : "")],
     ["IGHO", p.igho_id === "ninguno" ? "Ninguno" : ighoN.get(p.igho_id) || "", "igho_id", (v) => ighoN.get(v) || ""],
     ["Rol en el IGHO", p.igho_rol ? rolI(p.igho_rol) : "", "igho_rol", rolI],
   ];
   const tarjeta = (p, i) => {
     const a = p.persona_id ? actual.get(p.persona_id) : null;
-    const cambios = campos(p).filter(([, nuevo]) => nuevo).map(([l, nuevo, k, f]) => { const viejo = a ? (f ? f(a[k]) : a[k] || "") : ""; return { l, nuevo, viejo, igual: a && String(viejo) === String(nuevo) }; });
+    const cambios = campos(p).filter(([, nuevo]) => nuevo).map(([l, nuevo, k, f]) => { const viejo = a ? (f ? f(a[k], a) : a[k] || "") : ""; return { l, nuevo, viejo, igual: a && String(viejo) === String(nuevo) }; });
     return `<div class="cz-fam"><div class="kclase-h"><b>${esc(p.nombres)} ${esc(p.apellidos || "")}</b><span class="st ${a ? "yes" : ""}">${i === 0 ? "Quien responde" : esc(nombreRel(p.relacion))}</span></div>
       <div class="muted">${a ? `Ya en la base como ${esc(a.nombres)} ${esc(a.apellidos || "")}` : "Persona nueva"}${i > 0 ? ` · ${p.vive_conmigo ? "vive con él/ella" : "no vive con él/ella"}` : ""}</div>
       ${cambios.map((c) => `<div class="cz-dif">${c.l}: ${c.igual ? esc(c.nuevo) + " (igual)" : a && c.viejo ? `${esc(c.viejo)} → <b>${esc(c.nuevo)}</b>` : `<b>${esc(c.nuevo)}</b>`}</div>`).join("")}
@@ -9427,7 +9434,7 @@ async function revisarCenso(x) {
 // ===================================================================
 // AVISOS: notificaciones al teléfono + campana dentro de la app
 // ===================================================================
-const VERSION_APP = "29-dic · v39";
+const VERSION_APP = "29-dic · v40";
 const FUNCION_AVISOS = "swift-action"; // Edge Function en Supabase (se muestra como «notificar»)
 const av = { lista: [], noLeidas: 0, timer: null };
 const IR_A = [["", "Página principal"], ["domingo", "Este domingo"], ["anfitriones", "Anfitriones"], ["bienvenida", "Bienvenida"], ["igho", "Mi IGHO"], ["kidz", "Kidz"], ["worship", "Arco Worship"], ["formacion", "Formación Cristiana"], ["stand", "Stand de información"]];
